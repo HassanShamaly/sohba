@@ -354,7 +354,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.11</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.12</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -698,6 +698,9 @@ const curProfile = () => PROFILES.find(p => p.id === profileId) || PROFILES[0];
 const genderOf = p => p.g || ({ k1: 'm', k2: 'f', k3: 'f' })[p.id] || 'm';
 const isKid = () => profileId !== 'main';
 const isKidProfile = p => !!p && p.id !== 'main';
+const isAdult = p => !!(p && p.a);                             // حساب «بابا المنافس»: يُحسب مثل الأولاد بلا واجب
+const meAdult = () => isAdult(PROFILES.find(p => p.id === profileId));
+const kidListOut = () => PROFILES.filter(p => p.id !== 'main').map(p => Object.assign({ id: p.id, name: p.name, g: genderOf(p) }, p.a ? { a: 1 } : {}));
 const isGirl = () => genderOf(curProfile()) === 'f';
 /* مخاطبة بالاسم مع مراعاة التذكير والتأنيث */
 const gx = (m, f) => isGirl() ? f : m;
@@ -711,7 +714,7 @@ const LS = {
 async function switchProfile(id, force) {
   if (id === profileId) { $('profilePanel').style.display = 'none'; return; }
   const to = PROFILES.find(p => p.id === id);
-  if (!force && isKid() && to && !isKidProfile(to) && !(await askParent('الدخول إلى حساب ' + to.name))) return;
+  if (!force && isKid() && to && (!isKidProfile(to) || isAdult(to)) && !(await askParent('الدخول إلى حساب ' + to.name))) return;
   try { localStorage.setItem(ACTIVE_KEY, id); } catch (e) {}
   location.reload();
 }
@@ -721,7 +724,7 @@ function renderProfiles() {
   let html = '';
   const kidDev = isKidDevice();
   for (const p of PROFILES) {
-    if (kidDev && p.id === 'main') continue;
+    if (kidDev && (p.id === 'main' || p.a)) continue;
     html += '<div class="pfRow' + (p.id === profileId ? ' on' : '') + '">' +
       '<button class="pfPick" data-pid="' + p.id + '">' + (p.id === profileId ? '✓ ' : '') + p.name + '</button>' +
       (p.id !== 'main' && !kidDev ? '<button class="pfDel" data-pdel="' + p.id + '" title="حذف">✕</button>' : '') + '</div>';
@@ -1384,7 +1387,7 @@ function kidApplyLocks(r, h, gate, cap) {
     h.onclick = null;
   }
   if (cap.rev && cap.hifz) {
-    done.innerHTML = '🎉 ' + gx('خلّصت', 'خلّصتِ') + ' مهمة القرآن النهارده!<br>' + gx('روح العب', 'روحي العبي') + ' 😊';
+    done.innerHTML = '🎉 ' + gx('خلّصت', 'خلّصتِ') + ' مهمة القرآن النهارده!<br>' + (meAdult() ? 'شوف ترتيبك مع الأولاد 🏆' : gx('روح العب', 'روحي العبي') + ' 😊');
     done.style.display = 'block';
   }
 }
@@ -1582,18 +1585,20 @@ async function openRank(manual) {
     icon = '🏁'; t1 = 'الأسبوع لسه في أوله!'; t2 = 'مين هيكون بطل الأسبوع؟ ' + (R ? G(R.p, 'ابدأ', 'ابدئي') : 'ابدأ') + ' بمراجعة سورة دلوقتي وخُد الصدارة 💪';
     say = 'يا ' + profileName() + '، الأسبوع لسه في أوله، ' + gx('ابدأ', 'ابدئي') + ' دلوقتي وخُد المركز الأول';
   } else if (me === 0) {
-    icon = '👑'; t1 = 'ما شاء الله يا ' + R.p.name + '! ' + G(R.p, 'إنت الأول', 'إنتِ الأولى');
+    const beatDad = !isAdult(R.p) && rows.some(r => isAdult(r.p));
+    icon = '👑'; t1 = 'ما شاء الله يا ' + R.p.name + '! ' + G(R.p, 'إنت الأول', 'إنتِ الأولى') + (beatDad ? ' — و' + G(R.p, 'سبقت', 'سبقتِ') + ' بابا كمان 😎' : isAdult(R.p) ? ' — الأولاد ورا' + 'ك 👀' : '');
     const gap = rows[1] ? R.tot - rows[1].tot : 0;
     t2 = G(R.p, 'بطل', 'بطلة') + ' الأسبوع ده 🌟 ' + (rows[1] ? (gap < 0.5 ? 'بس ' + rows[1].p.name + ' ' + G(rows[1].p, 'قريب', 'قريبة') + ' منك أوي — ' + G(R.p, 'حافظ', 'حافظي') + ' على مكانك!' : G(R.p, 'حافظ', 'حافظي') + ' على الصدارة و' + G(R.p, 'كمّل', 'كمّلي')) : '');
     say = 'ما شاء الله يا ' + R.p.name + '، ' + G(R.p, 'إنت الأول', 'إنتِ الأولى') + ' الأسبوع ده، بارك الله ' + G(R.p, 'فيك', 'فيكِ') + '، ' + G(R.p, 'حافظ', 'حافظي') + ' على مكانك';
   } else if (R) {
-    const up = rows[me - 1], gap = Math.max(0.01, up.tot - R.tot), pg = pagesFor(gap);
+    const up = rows[me - 1], tie = up.tot - R.tot < 0.005, gap = Math.max(0.01, up.tot - R.tot), pg = pagesFor(gap);
+    const pgTxt = pg === 1 ? 'صفحة واحدة' : pg === 2 ? 'صفحتين' : arNum(pg) + (pg <= 10 ? ' صفحات' : ' صفحة');
     icon = me === 1 ? '🥈' : '💪';
-    t1 = '👑 ' + G(top.p, 'بطل', 'بطلة') + ' الأسبوع: ' + top.p.name + ' — ما شاء الله ' + G(top.p, 'عليه', 'عليها');
-    t2 = 'يا ' + R.p.name + '، ' + G(R.p, 'إنت', 'إنتِ') + ' ' + (me === 1 ? G(R.p, 'التاني', 'التانية') : me === 2 ? G(R.p, 'التالت', 'التالتة') : G(R.p, 'الرابع', 'الرابعة')) + '. فاضلك <b>' + fmtSar(gap) + ' ريال</b> و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name + '<br>' +
-      'يعني تقريباً <b>' + arNum(pg) + (pg === 1 ? ' صفحة' : pg <= 10 ? ' صفحات' : ' صفحة') + ' مراجعة</b> أو ' + G(R.p, 'تحفظ', 'تحفظي') + ' سورة جديدة 🚀' +
+    t1 = isAdult(top.p) ? '👑 بابا في المركز الأول — مين هيقدر يسبقه؟ 😎' : '👑 ' + G(top.p, 'بطل', 'بطلة') + ' الأسبوع: ' + top.p.name + ' — ما شاء الله ' + G(top.p, 'عليه', 'عليها');
+    t2 = 'يا ' + R.p.name + '، ' + G(R.p, 'إنت', 'إنتِ') + ' ' + (me === 1 ? G(R.p, 'التاني', 'التانية') : me === 2 ? G(R.p, 'التالت', 'التالتة') : G(R.p, 'الرابع', 'الرابعة')) + '. ' + (tie ? G(R.p, 'متعادل', 'متعادلة') + ' مع ' + up.p.name + ' — <b>' + pgTxt + ' مراجعة</b> و' + G(R.p, 'تسبق', 'تسبقي') + ' 🚀' :
+      'فاضلك <b>' + fmtSar(gap) + ' ريال</b> و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name + '<br>يعني تقريباً <b>' + pgTxt + ' مراجعة</b> أو ' + G(R.p, 'تحفظ', 'تحفظي') + ' سورة جديدة 🚀') +
       (R.tot > R.prev + 0.01 ? '<br>👏 ' + G(R.p, 'إنت', 'إنتِ') + ' أحسن من الأسبوع اللي فات — ' + G(R.p, 'كمّل', 'كمّلي') + '!' : '');
-    say = 'يا ' + R.p.name + '، ' + top.p.name + ' ' + G(top.p, 'الأول', 'الأولى') + ' الأسبوع ده. فاضلك ' + pg + (pg === 1 ? ' صفحة' : pg <= 10 ? ' صفحات' : ' صفحة') + ' مراجعة و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name + '، يلا ' + G(R.p, 'شد حيلك', 'شدّي حيلك');
+    say = 'يا ' + R.p.name + '، ' + top.p.name + ' ' + G(top.p, 'الأول', 'الأولى') + ' الأسبوع ده. ' + (tie ? G(R.p, 'إنت متعادل', 'إنتِ متعادلة') + ' مع ' + up.p.name + '، ' + pgTxt + ' مراجعة و' + G(R.p, 'تسبقه', 'تسبقيها') : 'فاضلك ' + pgTxt + ' مراجعة و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name) + '، يلا ' + G(R.p, 'شد حيلك', 'شدّي حيلك');
   }
   let h = '<div class="rkMsg"><div class="big">' + icon + '</div><div class="t1">' + t1 + '</div><div class="t2">' + t2 + '</div></div>';
   rows.forEach((r, i) => {
@@ -1605,12 +1610,12 @@ async function openRank(manual) {
     if (r.bon > 0.001) parts.push('🎁 مكافأة ' + fmtSar(r.bon));
     if (r.pen < -0.001) parts.push('😔 خصم ' + fmtSar(-r.pen));
     h += '<div class="rkRow' + (r.p.id === profileId ? ' me' : '') + (i === 0 && !allZero ? ' first' : '') + '"><div class="md">' + (allZero ? '⭐' : md(i)) + '</div>' +
-      '<div><div class="nm">' + r.p.name + (r.p.id === profileId ? ' <span style="font-size:13px;color:#7ec8e3">(' + G(r.p, 'إنت', 'إنتِ') + ')</span>' : '') + '</div>' +
+      '<div><div class="nm">' + (isAdult(r.p) ? '🧔 ' : '') + r.p.name + (r.p.id === profileId ? ' <span style="font-size:13px;color:#7ec8e3">(' + G(r.p, 'إنت', 'إنتِ') + ')</span>' : '') + '</div>' +
       '<div class="ch">' + (parts.length ? parts.join(' · ') + '<br>' : '') + '🔥 ' + arNum(r.days) + ' من ٧ أيام مراجعة' +
       (r.prev > 0.001 || r.tot > 0.001 ? (Math.abs(tr) < 0.01 ? ' · زي الأسبوع اللي فات' : ' · <span class="' + (tr > 0 ? 'up' : 'dn') + '">' + (tr > 0 ? '▲ أحسن' : '▼ أقل') + ' من الأسبوع اللي فات</span>') : '') + '</div></div>' +
       '<div class="sc">' + fmtSar(Math.max(0, r.tot)) + ' <span style="font-size:13px">ريال</span></div></div>';
   });
-  h += '<div style="color:var(--dim);font-size:13px;text-align:center;line-height:1.8">الترتيب بمكاسب آخر ٧ أيام: المراجعة + السور الجديدة + الواجب<br>اللي بيتعب بيتقدّم — ربنا يبارك فيكم كلكم 🤍</div>';
+  h += '<div style="color:var(--dim);font-size:13px;text-align:center;line-height:1.8">الترتيب بمكاسب آخر ٧ أيام: المراجعة + السور الجديدة + الواجب<br>' + (rows.some(r => isAdult(r.p)) ? 'بابا بيتحسب بنفس القواعد بالظبط (من غير واجب)<br>' : '') + 'اللي بيتعب بيتقدّم — ربنا يبارك فيكم كلكم 🤍</div>';
   $('rankBody').innerHTML = h;
   chime(true);
   if (say) { try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => speak(say, 9000), 300); }
@@ -1773,14 +1778,14 @@ function renderParent() {
     const set = (cloud && CW[p.id] && CW[p.id].st.kd && CW[p.id].st.kd.set) || {};
     const migs = (cloud && PMIG[p.id]) || [];
     const ctl = CL && !cloud;   // جوال مربوط غير متحكم: عرض فقط
-    html += '<div class="kidCard"><div class="kn">' + (genderOf(p) === 'f' ? '👧 ' : '👦 ') + p.name + (cloud && !CW[p.id] ? ' <span style="font-size:13px;color:var(--dim)">(جاري التحميل…)</span>' : '') + '</div>' +
+    html += '<div class="kidCard"><div class="kn">' + (p.a ? '🧔 ' : genderOf(p) === 'f' ? '👧 ' : '👦 ') + p.name + (p.a ? ' <span style="font-size:13px;color:var(--dim)">(منافس مع الأولاد)</span>' : '') + (cloud && !CW[p.id] ? ' <span style="font-size:13px;color:var(--dim)">(جاري التحميل…)</span>' : '') + '</div>' +
       '<div class="kidGrid"><div>💰 الرصيد<br><b>' + fmtSar(w.sar) + ' ريال</b></div><div>⭐ النقاط<br><b>' + arNum(w.pts) + '</b></div>' +
       '<div>📚 سور محفوظة كاملة<br><b>' + arNum(parentMemCount(p.id)) + '</b></div><div>🔥 مراجعة متتالية<br><b>' + arNum(w.streak.n || 0) + ' أيام</b></div>' +
       '<div>🏆 ' + JUZ_NAME[30] + ' هذا الأسبوع<br><b>' + (w.juzAward[30] ? '✓ فاز' : arNum(j30.done) + '/' + arNum(j30.total)) + '</b></div><div>🕐 نقاط اليوم<br><b>' + arNum(w.day && w.day.d === todayKey() ? w.day.pts : 0) + '</b></div></div>' +
       (ctl ? '' :
       (cloud ? '<button class="smallBtn gold wide" data-report="' + p.id + '">🧾 تقرير المكاسب — اختبره قبل الصرف</button>' : '') +
-      '<div class="quizBtns"><button data-pay="' + p.id + '">💵 صرف</button><button data-bonus="' + p.id + '">🎁 مكافأة</button></div>' +
-      '<button class="smallBtn wide" data-pre="' + p.id + '">📚 سور ' + (genderOf(p) === 'f' ? 'حفظتها' : 'حفظها') + ' قبل التطبيق (بلا مكافأة)</button>' +
+      (p.a ? '' : '<div class="quizBtns"><button data-pay="' + p.id + '">💵 صرف</button><button data-bonus="' + p.id + '">🎁 مكافأة</button></div>') +
+      '<button class="smallBtn wide' + (p.a && !parentMemCount(p.id) ? ' gold' : '') + '" data-pre="' + p.id + '">📚 ' + (p.a ? 'السور اللي حافظها قبل كده (مهم: بلا جائزة)' : 'سور ' + (genderOf(p) === 'f' ? 'حفظتها' : 'حفظها') + ' قبل التطبيق (بلا مكافأة)') + '</button>' +
       '<button class="smallBtn wide" data-vac="' + p.id + '">' + (onVac ? '▶️ إنهاء الإجازة (حتى ' + w.vacUntil + ')' : '⏸ إجازة — بلا خصم انقطاع') + '</button>') +
       (cloud ? '<div class="cfgRow"><span>🔁 تكرار الاستماع في الحفظ</span><select style="width:90px" data-kset="reps" data-kid="' + p.id + '">' + [1, 2, 3].map(v => '<option' + ((+set.reps || 3) === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
         '<div class="cfgRow"><span>⏱ مهلة السكوت قبل التذكير (ث)</span><select style="width:90px" data-kset="hintDelay" data-kid="' + p.id + '">' + [10, 15, 20, 30, 45].map(v => '<option' + ((+set.hintDelay || 15) === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
@@ -1790,6 +1795,7 @@ function renderParent() {
         '<span><button class="smallBtn" data-migok="' + p.id + '|' + m.id + '">اعتماد</button> <button class="smallBtn" data-migno="' + p.id + '|' + m.id + '">تجاهل</button></span></div>').join('') +
       (hist ? '<div style="margin-top:8px">' + hist + '</div>' : '') + '</div>';
   }
+  if (cloud && !PROFILES.some(p => p.a)) html += '<div class="kidCard"><div class="kn" style="font-size:17px">🏁 نافس الأولاد</div><div style="color:var(--dim);font-size:14px;line-height:1.9">حساب «بابا» يُحسب بنفس قواعد الأولاد (مراجعة وحفظ وخصم انقطاع) من غير واجب، ويظهر معاهم في ترتيب الأسبوع.</div><button id="btnBabaRace" class="smallBtn gold wide">🏁 دخّلني المنافسة مع الأولاد</button></div>';
   if (!(CL && !cloud)) html += '<div class="kidCard"><div class="kn" style="font-size:17px">⚙️ قيم المكافآت</div>' +
     [['surahFixed', 'جائزة السورة الجديدة (ريال) — ٠ = حسب الطول'], ['sarPer100', 'ريال لكل ١٠٠ كلمة (لو الجائزة الثابتة ٠)'], ['minSurah', 'أقل مكافأة لسورة (ريال)'], ['juzBonus', 'تسميع جزء كامل خلال أسبوع (ريال)'],
      ['ptsBlock', 'عدد النقاط للتحويل'], ['ptsBlockSar', 'قيمتها بالريال'], ['streakBonus', 'مكافأة ٧ أيام مراجعة (نقاط)'], ['dayMin', 'أقل نقاط مراجعة يومياً للسلسلة'], ['dayMax', 'أقصى نقاط في اليوم'], ['penaltyPerDay', 'خصم كل يوم انقطاع (نقاط)'], ['penaltyMaxDays', 'أقصى أيام تُخصم في المرة'], ['hwSub', 'ريال لكل مادة واجب'], ['hwMax', 'أقصى ريال للواجب في اليوم'], ['rev4Sar', 'أقصى ريال لمراجعة كل ٤ صفحات']]
@@ -1847,6 +1853,18 @@ function renderParent() {
     RWC = rwCfg();
     for (const k in CW) CW[k].w = cloudComputeWallet(CW[k].st.kd || {}, CW[k].st.days, CW[k].st.led);
     renderParent();
+  };
+  if ($('btnBabaRace')) $('btnBabaRace').onclick = async () => {
+    const b = $('btnBabaRace'); b.disabled = true;
+    const id = 'baba';
+    if (!PROFILES.some(p => p.id === id)) { PROFILES.push({ id, name: 'بابا', g: 'm', a: 1 }); saveProfiles(); }
+    try {
+      await FB.setDoc(kidRef(id), { since: todayKey(), pre: {}, set: { reps: 3, hintDelay: 15, pass: 5, hwGate: 0, subs: [] } }, { merge: true });
+      await cloudSyncKids();
+      cloudWatchKidParent(PROFILES.find(p => p.id === id));
+      alert('تم ✓ — اختار حساب «بابا» من قائمة الأسماء وابدأ.\nمهم: سجّل السور اللي حافظها قبل كده من كارت «بابا» علشان ما تتحسبش جوائز حفظ جديد.');
+    } catch (e) { cloudErr(e); }
+    renderParent(); renderProfiles();
   };
   if ($('btnBio')) $('btnBio').onclick = async () => { if (bioGet()) { if (confirm('إلغاء البصمة من هذا الجوال؟')) { localStorage.removeItem(BIO_KEY); renderParent(); } } else if (await bioEnroll()) renderParent(); };
   q('[data-report]').forEach(b => b.onclick = () => { PREPORT = { k: b.dataset.report, all: false }; renderParent(); $('parentBody').scrollTop = 0; });
@@ -1953,7 +1971,7 @@ function renderReport(k, all) {
   });
 }
 function cloudSyncKids() {
-  return FB.updateDoc(famRef(), { kids: PROFILES.filter(p => p.id !== 'main').map(p => ({ id: p.id, name: p.name, g: genderOf(p) })) });
+  return FB.updateDoc(famRef(), { kids: kidListOut() });
 }
 /* سور محفوظة قبل التطبيق: تُسجَّل كأنها كوفئت (بلا ريالات)، وتُضاف لمحفوظه */
 function parentPreMemorized(id) {
@@ -2296,11 +2314,11 @@ function cloudApplyFam(fam, noReload) {
   if (fam.pinH) { try { localStorage.setItem(PIN_KEY, fam.pinH); } catch (e) {} }
   if (Array.isArray(fam.kids) && isKidDevice()) {
     const main = PROFILES.find(p => p.id === 'main') || DEFAULT_PROFILES[0];
-    const list = [main].concat(fam.kids.map(k => ({ id: k.id, name: k.name, g: k.g })));
+    const list = [main].concat(fam.kids.map(k => Object.assign({ id: k.id, name: k.name, g: k.g }, k.a ? { a: 1 } : {})));
     const changed = JSON.stringify(list) !== JSON.stringify(PROFILES);
     if (changed) { PROFILES = list; saveProfiles(); renderProfiles(); }
-    if (!fam.kids.some(k => k.id === profileId) && fam.kids.length) {
-      try { localStorage.setItem(ACTIVE_KEY, fam.kids[0].id); } catch (e) {}
+    if (!fam.kids.some(k => k.id === profileId && !k.a) && fam.kids.some(k => !k.a)) {
+      try { localStorage.setItem(ACTIVE_KEY, fam.kids.find(k => !k.a).id); } catch (e) {}
       if (!running && !noReload) location.reload();
     }
   }
@@ -2337,7 +2355,10 @@ function parentRefreshSoon() {   // تحديث لوحة بابا بهدوء (ل�
   }, 600);
 }
 function cloudWatchParent() {
-  for (const p of PROFILES.filter(p => p.id !== 'main')) {
+  for (const p of PROFILES.filter(p => p.id !== 'main')) cloudWatchKidParent(p);
+}
+function cloudWatchKidParent(p) {
+  {
     cloudWatchKid(p.id, st => {
       if (p.id === profileId && isKid()) cloudApplyCurrent(st);
       RWC = rwCfg();
@@ -2456,7 +2477,7 @@ async function cloudCreateFamily() {
   try {
     await cloudInit();
     const f = 'f' + rid(16);
-    const kids = PROFILES.filter(p => p.id !== 'main').map(p => ({ id: p.id, name: p.name, g: genderOf(p) }));
+    const kids = kidListOut();
     let pinH = null; try { pinH = localStorage.getItem(PIN_KEY); } catch (e) {}
     await FB.setDoc(fdoc('fam', f), { owner: cloudUid, kids, cfg: rwCfg(), pinH: pinH || null, at: FB.serverTimestamp() });
     await FB.setDoc(fdoc('fam', f, 'dev', cloudUid), { role: 'parent', name: 'جوال بابا', at: FB.serverTimestamp() });
