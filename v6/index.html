@@ -340,6 +340,22 @@
   .hwChip[aria-pressed="true"] { background: #fff; color: #7a3d10; border-color: #fff; }
   .hwSmall { display: inline-block; margin-top: 10px; font-size: 14px; color: #ffe3c4; text-decoration: underline; background: none; border: none; font-family: inherit; cursor: pointer; }
   .kidCard.locked { filter: grayscale(.75); opacity: .55; }
+  #kidPlan { display: none; background: var(--card); border: 2px solid var(--gold); border-radius: 22px; padding: 14px 16px; margin-bottom: 16px; }
+  #kidPlan.full { background: linear-gradient(135deg, #3a2e0e, #16211d); }
+  #kidPlan .pT { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 800; color: var(--gold); }
+  #kidPlan .pBar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); margin: 8px 0 10px; overflow: hidden; }
+  #kidPlan .pBar i { display: block; height: 100%; background: linear-gradient(90deg, #5fd39b, #e8c25b); border-radius: 6px; transition: width .4s; }
+  #kidPlan .pRow { display: flex; justify-content: space-between; font-size: 17px; padding: 5px 2px; }
+  #kidPlan .pRow.ok { color: #5fd39b; } #kidPlan .pRow.no { opacity: .85; }
+  #kidPlan .pF { margin-top: 8px; font-size: 15px; line-height: 1.8; text-align: center; color: var(--text); }
+  .hwPics { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 4px; }
+  .hwPics img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255,255,255,.7); }
+  .hwCam { display: inline-block; margin: 8px 0 2px; padding: 10px 20px; border-radius: 40px; font-size: 18px; font-weight: 800; background: #fff3c4; color: #5a4300; cursor: pointer; }
+  .hwCam input { display: none; }
+  .apvImgs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+  .apvImgs img { width: 30%; max-width: 120px; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); cursor: zoom-in; }
+  #imgView { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; }
+  #imgView img { max-width: 100%; max-height: 100%; object-fit: contain; }
   #kidDone { display: none; text-align: center; font-size: 20px; font-weight: 800; color: #b8e3a0; margin: 0 0 14px; line-height: 1.7; }
   #kidReview { background: linear-gradient(135deg, #2f7d4f, #1f5a3a); color: #fff; border: 2px solid #b8e3a0; }
   #kidReview .kGo { color: #1f5a3a; }
@@ -354,7 +370,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.12</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.13</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -364,6 +380,7 @@
   <button id="btnRank">🏆 ترتيب الأسبوع</button>
   <div id="kidCards">
     <div id="kidDone"></div>
+    <div id="kidPlan"></div>
     <div class="kidCard" id="kidHw" style="display:none"></div>
     <div class="kidCard" id="kidReview"></div>
     <div class="kidCard" id="kidHifz"></div>
@@ -611,6 +628,8 @@
   <header><div class="ttl">💰 مكافآتي</div><button id="btnRewardsBack">↩ رجوع</button></header>
   <div id="rewardsBody"></div>
 </section>
+
+<div id="imgView" onclick="this.style.display='none'"><img alt=""></div>
 
 <!-- ======= ترتيب الأسبوع (للأولاد) ======= -->
 <section id="rank" class="screen">
@@ -1062,7 +1081,7 @@ function openStats() {
    - الصرف وتعديل الأرقام و«بابا سمعني» برمز بابا
    ===================================================================== */
 const RW_CFG_KEY = 'tasmee_rewards_cfg', PIN_KEY = 'tasmee_parent_pin', WALLET_KEY = 'tasmee_wallet';
-const RW_DEFAULT = { sarPer100: 3, minSurah: 1, juzBonus: 50, ptsBlock: 1000, ptsBlockSar: 5, streakDays: 7, streakBonus: 100, dayMin: 50, dayMax: 500, penaltyPerDay: 50, penaltyMaxDays: 7, hwPts: 200, hwSub: 0.25, hwMax: 1, surahFixed: 5, rev4Sar: 1 };
+const RW_DEFAULT = { sarPer100: 3, minSurah: 1, juzBonus: 50, ptsBlock: 1000, ptsBlockSar: 5, streakDays: 7, streakBonus: 100, dayMin: 50, dayMax: 500, penaltyPerDay: 50, penaltyMaxDays: 7, hwPts: 200, hwSub: 0.25, hwMax: 1, surahFixed: 5, rev4Sar: 1, fullDay: 0.25 };
 const JUZ = { 28: [57, 65], 29: [66, 76], 30: [77, 113] };   // فهارس السور (تبدأ الأجزاء الثلاثة بأول سورة)
 const JUZ_NAME = { 28: 'جزء قد سمع', 29: 'جزء تبارك', 30: 'جزء عمّ' };
 let RWC = null, W = null, tRun = null, tHinted = new Set();
@@ -1071,7 +1090,7 @@ function rwCfg() {
   let c = null; try { c = JSON.parse(localStorage.getItem(RW_CFG_KEY) || 'null'); } catch (e) {}
   return Object.assign({}, RW_DEFAULT, c || {});
 }
-function walletFresh() { return { sar: 0, pts: 0, bank: 0, hist: [], surahAward: {}, juzAward: {}, full: {}, memAyat: {}, day: { d: '', seen: {}, pts: 0 }, streak: { last: '', n: 0 }, since: '', active: {}, penChecked: '', vacUntil: '' }; }
+function walletFresh() { return { sar: 0, pts: 0, bank: 0, hist: [], surahAward: {}, juzAward: {}, full: {}, memAyat: {}, day: { d: '', seen: {}, pts: 0 }, streak: { last: '', n: 0 }, since: '', active: {}, fullDays: {}, penChecked: '', vacUntil: '' }; }
 function loadWalletOf(id) {
   let w = null; try { w = JSON.parse(localStorage.getItem(id === 'main' ? WALLET_KEY : WALLET_KEY + '@' + id) || 'null'); } catch (e) {}
   return Object.assign(walletFresh(), w || {});
@@ -1094,7 +1113,13 @@ function pagesCheck(si, from, to, bad) {
 }
 /* سقف مكسب مراجعة السورة: ريال لكل ٤ صفحات (rev4Sar) — يُطبَّق على نقاط كل سورة في اليوم حسب عدد صفحاتها */
 const revCapPts = () => Math.round((RWC.rev4Sar != null ? +RWC.rev4Sar : 1) / 4 / ptsRate());
-const REV_CAP_FROM = '2026-11-04';   // السقف يسري من هذا اليوم (لا يغيّر الأرصدة القديمة)
+const REV_CAP_FROM = '2026-11-04';
+const FULL_FROM = '2026-11-15';     // اليوم الكامل وسلسلته يسريان من هذا اليوم
+/* اليوم الكامل: الواجب (أو لا واجب) + مراجعة سورة + مقطع حفظ */
+function dayParts(kd, x, d) {
+  x = x || {};
+  return { hw: !!x.hwOk || !hwDayNeeded(kd, d), rev: Object.keys(x.r || {}).length > 0, hifz: Object.keys(x.h || {}).length > 0 };
+}   // السقف يسري من هذا اليوم (لا يغيّر الأرصدة القديمة)
 const revCapOf = (o, d) => { if (d && d < REV_CAP_FROM) return o.w; const c = revCapPts(); const n = Object.keys(o.pg).length; return c > 0 ? Math.min(o.w, n * c) : o.w; };
 function dayScore(sv, d) {   // sv = x.s → { tot, by:{si:pts}, g:{si:{w,pg}} }
   const g = {}, by = {}; let tot = 0;
@@ -1229,6 +1254,7 @@ function renderKidCards() {
   if (!isKid() || !QURAN.length) return;
   const t = todayKey();
   const gate = kidGate(), cap = kidCaps();
+  renderPlanCard();
   renderHwCard(gate);
   const todayPts = W && W.day && W.day.d === t ? W.day.pts : 0;
   const doneToday = todayPts >= RWC.dayMin;
@@ -1255,6 +1281,25 @@ function renderKidCards() {
     h.onclick = null;
   } else renderHifzCard(h, g);
   kidApplyLocks(r, h, gate, cap);
+}
+function renderPlanCard() {
+  const el = $('kidPlan');
+  if (!cloudKid() || !KD) { el.style.display = 'none'; return; }
+  const t = todayKey(), P = dayParts(KD, KDAY, t), n = (P.hw ? 1 : 0) + (P.rev ? 1 : 0) + (P.hifz ? 1 : 0), full = n === 3;
+  const hwNeed = hwDayNeeded(KD, t), fd = +RWC.fullDay || 0, sd = RWC.streakDays || 7;
+  const sn = W && W.streak ? W.streak.n || 0 : 0, left = sd - (sn % sd);
+  const row = (ok, ico, txt) => '<div class="pRow ' + (ok ? 'ok' : 'no') + '"><span>' + ico + ' ' + txt + '</span><span>' + (ok ? '✅' : '⬜') + '</span></div>';
+  el.style.display = 'block';
+  el.className = full ? 'full' : '';
+  el.innerHTML = '<div class="pT"><span>📋 مهمة اليوم</span><span>' + arNum(n) + ' من ٣</span></div>' +
+    '<div class="pBar"><i style="width:' + Math.round(n / 3 * 100) + '%"></i></div>' +
+    row(P.hw, '📚', hwNeed ? 'الواجب (يعتمده بابا)' : 'الواجب — مفيش النهارده') +
+    row(P.rev, '🔁', 'مراجعة سورة كاملة') +
+    row(P.hifz, '🎧', 'مقطع حفظ جديد') +
+    '<div class="pF">' + (full ? '🌟 <b>يوم كامل!</b>' + (fd ? ' ' + gx('كسبت', 'كسبتِ') + ' ' + fmtSar(fd) + ' ريال زيادة' : '') + ' — ما شاء الله ' + gx('عليك', 'عليكِ') :
+      '🎁 ' + gx('خلّص', 'خلّصي') + ' التلاتة وخُد <b>' + fmtSar(fd) + ' ريال</b> زيادة') +
+    '<br>🔥 ' + (sn ? arNum(sn) + (sn === 1 ? ' يوم كامل' : sn === 2 ? ' يومين كاملين' : ' أيام كاملة') + ' ورا بعض' : 'ابدأ سلسلة الأيام الكاملة النهارده') +
+    (RWC.streakBonus ? ' · فاضل ' + arNum(left) + (left === 1 ? ' يوم' : ' أيام') + ' على مكافأة الـ' + arNum(sd) + ' أيام' : '') + '</div>';
 }
 function renderHifzCard(h, g) {
   const len = QURAN[g.si].verses.length;
@@ -1326,10 +1371,15 @@ function renderHwCard(gate) {
       '<div class="kD">' + gx('اختر', 'اختاري') + ' المواد اللي ' + gx('خلّصت', 'خلّصتِ') + ' واجبها:</div>' +
       '<div class="hwChips">' + gate.subs.filter(x => st[x] !== 'done').map(x => '<button class="hwChip" data-hw="' + x.replace(/"/g, '') + '" aria-pressed="' + hwSel.has(x) + '">' + (st[x] === 'todo' ? '⏳ ' : '') + x + '</button>').join('') + '</div>' +
       '<div class="kD" style="font-size:14px;opacity:.9">كل مادة = ' + fmtSar(hwSubPts() * ptsRate()) + ' ريال ⭐ — بحد أقصى ' + fmtSar(hwMaxPts() * ptsRate()) + ' ريال في اليوم</div>' +
-      '<button class="kGo" id="hwDone"' + (hwSel.size ? '' : ' disabled style="opacity:.5"') + '>✅ ' + gx('خلّصت', 'خلّصت') + ' الواجب</button><br>' +
+      (hwPhotoReq() ? '<div class="hwPics">' + hwPics.map((u, i) => '<img src="' + u + '" data-pic="' + i + '" alt="">').join('') + '</div>' +
+        (hwPics.length < 3 ? '<label class="hwCam">📷 ' + (hwPics.length ? 'صورة كمان' : gx('صوّر', 'صوّري') + ' الواجب') + '<input type="file" accept="image/*" capture="environment" id="hwCamIn"></label>' : '') +
+        (hwPics.length ? '' : '<div class="kD" style="font-size:14px">صوّر الكراسة علشان بابا يشوف الواجب ويعتمده</div>') : '') +
+      '<button class="kGo" id="hwDone"' + (hwSel.size && hwPicsOk() ? '' : ' disabled style="opacity:.5"') + '>✅ ' + gx('خلّصت', 'خلّصت') + ' الواجب</button><br>' +
       '<button class="hwSmall" id="hwNone">😊 مفيش واجب النهارده</button> &nbsp; <button class="hwSmall" id="hwPin">🔑 بابا جنبي</button>';
     el.querySelectorAll('[data-hw]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = b.dataset.hw; hwSel.has(x) ? hwSel.delete(x) : hwSel.add(x); renderHwCard(kidGate()); });
-    $('hwDone').onclick = e => { e.stopPropagation(); if (hwSel.size) kidHwRequest([...hwSel]); };
+    $('hwDone').onclick = e => { e.stopPropagation(); if (!hwSel.size) return; if (!hwPicsOk()) { speak(gx('صوّر', 'صوّري') + ' الواجب الأول', 2500); return; } kidHwRequest([...hwSel]); };
+    if ($('hwCamIn')) { $('hwCamIn').onclick = e => e.stopPropagation(); $('hwCamIn').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { hwPics.push(await shrinkImg(f)); } catch (er) { alert('تعذّر قراءة الصورة'); } renderHwCard(kidGate()); }; }
+    el.querySelectorAll('[data-pic]').forEach(im => im.onclick = e => { e.stopPropagation(); if (confirm('حذف الصورة دي؟')) { hwPics.splice(+im.dataset.pic, 1); renderHwCard(kidGate()); } });
     $('hwNone').onclick = e => { e.stopPropagation(); kidHwRequest([]); };
   }
   $('hwPin').onclick = async e => {
@@ -1339,13 +1389,40 @@ function renderHwCard(gate) {
     renderKidCards();
   };
 }
+/* 📷 صورة الواجب: تُصغَّر وتُرسل مع الطلب، وتُمسح بعد اعتماد بابا */
+let hwPics = [];
+const hwPhotoReq = () => { const v = kidSetOf(KD).hwPhoto; return !(v === 0 || v === false); };
+const hwPicsOk = () => !hwPhotoReq() || hwPics.length > 0;
+function shrinkImg(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      let mx = 1100, q = 0.6, out = '';
+      for (let i = 0; i < 5; i++) {
+        const k = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 260000) break;
+        mx = Math.round(mx * 0.8); q = Math.max(0.4, q - 0.08);
+      }
+      res(out);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src = url;
+  });
+}
 function kidHwRequest(subs) {
   if (!fdb) { alert('لا يوجد اتصال الآن — اطلب من بابا «بابا جنبي»'); return; }
   const prevDone = Object.keys(KDAY.hwSt || {}).filter(x => KDAY.hwSt[x] === 'done' && !subs.includes(x));
   if (subs.length) subs = subs.concat(prevDone);
   const id = 'h' + Date.now().toString(36) + rid(4), d = todayKey();
   const txt = profileName() + ' ' + (subs.length ? gx('خلّص', 'خلّصت') + ' واجب: ' + subs.join('، ') : gx('يقول', 'تقول') + ': مفيش واجب النهارده');
-  FB.setDoc(fdoc('fam', CL.f, 'kid', profileId, 'req', id), { st: 'wait', kind: 'hw', subs, d, txt, t: Date.now(), at: FB.serverTimestamp() }).catch(cloudErr);
+  const doc = { st: 'wait', kind: 'hw', subs, d, txt, t: Date.now(), at: FB.serverTimestamp() };
+  if (subs.length && hwPics.length) doc.imgs = hwPics.slice(0, 3);
+  FB.setDoc(fdoc('fam', CL.f, 'kid', profileId, 'req', id), doc).catch(cloudErr);
+  hwPics = [];
   try { localStorage.setItem('tasmee_hwreq@' + profileId, JSON.stringify({ id, d })); } catch (e) {}
   hwSel = new Set();
   speak('تمام، أرسلنا لبابا', 2500);
@@ -1527,19 +1604,20 @@ async function rankState(k) {
   return st;
 }
 function rankScore(w, from, to) {      // ريالات الإنجاز في الفترة (بدون الصرف)
-  const rate = ptsRate(), r = { tot: 0, q: 0, hw: 0, sr: 0, bon: 0, pen: 0, days: 0 };
+  const rate = ptsRate(), r = { tot: 0, q: 0, hw: 0, sr: 0, fd: 0, bon: 0, pen: 0, days: 0 };
   for (const h of w.hist) {
     if (!h.d || h.d < from || h.d > to) continue;
     const why = String(h.why || '');
     if (why.startsWith('💵')) continue;
     const v = (+h.a || 0) + (+h.pts || 0) * rate;
     r.tot += v;
-    if (why.startsWith('⭐') || why.startsWith('🔥')) r.q += v;
+    if (why.startsWith('🌟')) r.fd += v;
+    else if (why.startsWith('⭐') || why.startsWith('🔥')) r.q += v;
     else if (why.startsWith('📚')) r.hw += v;
     else if (why.startsWith('حفظ سورة') || why.startsWith('تسميع')) r.sr += v;
     else if (v < 0) r.pen += v; else r.bon += v;
   }
-  for (const d in w.active) if (d >= from && d <= to) r.days++;
+  for (const d in w.fullDays) if (d >= from && d <= to) r.days++;
   return r;
 }
 async function rankData() {
@@ -1607,11 +1685,12 @@ async function openRank(manual) {
     if (r.q > 0.001) parts.push('📖 مراجعة ' + fmtSar(r.q));
     if (r.sr > 0.001) parts.push('🎉 سور جديدة ' + fmtSar(r.sr));
     if (r.hw > 0.001) parts.push('📚 واجب ' + fmtSar(r.hw));
+    if (r.fd > 0.001) parts.push('🌟 أيام كاملة ' + fmtSar(r.fd));
     if (r.bon > 0.001) parts.push('🎁 مكافأة ' + fmtSar(r.bon));
     if (r.pen < -0.001) parts.push('😔 خصم ' + fmtSar(-r.pen));
     h += '<div class="rkRow' + (r.p.id === profileId ? ' me' : '') + (i === 0 && !allZero ? ' first' : '') + '"><div class="md">' + (allZero ? '⭐' : md(i)) + '</div>' +
       '<div><div class="nm">' + (isAdult(r.p) ? '🧔 ' : '') + r.p.name + (r.p.id === profileId ? ' <span style="font-size:13px;color:#7ec8e3">(' + G(r.p, 'إنت', 'إنتِ') + ')</span>' : '') + '</div>' +
-      '<div class="ch">' + (parts.length ? parts.join(' · ') + '<br>' : '') + '🔥 ' + arNum(r.days) + ' من ٧ أيام مراجعة' +
+      '<div class="ch">' + (parts.length ? parts.join(' · ') + '<br>' : '') + '🌟 ' + arNum(r.days) + ' من ٧ أيام كاملة' +
       (r.prev > 0.001 || r.tot > 0.001 ? (Math.abs(tr) < 0.01 ? ' · زي الأسبوع اللي فات' : ' · <span class="' + (tr > 0 ? 'up' : 'dn') + '">' + (tr > 0 ? '▲ أحسن' : '▼ أقل') + ' من الأسبوع اللي فات</span>') : '') + '</div></div>' +
       '<div class="sc">' + fmtSar(Math.max(0, r.tot)) + ' <span style="font-size:13px">ريال</span></div></div>';
   });
@@ -1644,7 +1723,7 @@ function openRewards() {
     '<div class="statCard"><div class="statTitle">⭐ كيف أجمع النقاط؟</div><div style="font-size:14px;line-height:2;color:var(--dim)">' +
       '• الحفظ الجديد: جائزة السورة مرة واحدة لما ' + gx('تسمّعها', 'تسمّعيها') + ' كاملة (خطأين بالكتير في الصفحة)<br>• المراجعة: ' + gx('سمّع', 'سمّعي') + ' السورة كاملة — كل صفحة بخطأين أو أقل = نقطة لكل كلمة فيها (مرة في اليوم)<br>' +
       '• الواجب: كل مادة = ' + fmtSar(RWC.hwSub != null ? RWC.hwSub : 0.25) + ' ريال، بحد أقصى ' + fmtSar(RWC.hwMax != null ? RWC.hwMax : 1) + ' ريال في اليوم<br>' +
-      '• ' + arNum(RWC.streakDays) + ' أيام مراجعة متتالية = ' + arNum(RWC.streakBonus) + ' نقطة<br>• كل نقطة بتتحول لرصيدك على طول: ' + arNum(Math.round(1 / ptsRate())) + ' نقطة = ١ ريال<br>' +
+      '• 🌟 يوم كامل (واجب + مراجعة + حفظ) = ' + fmtSar(+RWC.fullDay || 0) + ' ريال<br>• 🔥 ' + arNum(RWC.streakDays) + ' أيام كاملة ورا بعض = ' + arNum(RWC.streakBonus) + ' نقطة<br>• كل نقطة بتتحول لرصيدك على طول: ' + arNum(Math.round(1 / ptsRate())) + ' نقطة = ١ ريال<br>' +
       '• 😔 كل يوم بلا مراجعة (أقل من ' + arNum(RWC.dayMin) + ' نقطة) = −' + arNum(RWC.penaltyPerDay) + ' نقطة</div></div>';
   switchScreen('rewards');
 }
@@ -1798,7 +1877,7 @@ function renderParent() {
   if (cloud && !PROFILES.some(p => p.a)) html += '<div class="kidCard"><div class="kn" style="font-size:17px">🏁 نافس الأولاد</div><div style="color:var(--dim);font-size:14px;line-height:1.9">حساب «بابا» يُحسب بنفس قواعد الأولاد (مراجعة وحفظ وخصم انقطاع) من غير واجب، ويظهر معاهم في ترتيب الأسبوع.</div><button id="btnBabaRace" class="smallBtn gold wide">🏁 دخّلني المنافسة مع الأولاد</button></div>';
   if (!(CL && !cloud)) html += '<div class="kidCard"><div class="kn" style="font-size:17px">⚙️ قيم المكافآت</div>' +
     [['surahFixed', 'جائزة السورة الجديدة (ريال) — ٠ = حسب الطول'], ['sarPer100', 'ريال لكل ١٠٠ كلمة (لو الجائزة الثابتة ٠)'], ['minSurah', 'أقل مكافأة لسورة (ريال)'], ['juzBonus', 'تسميع جزء كامل خلال أسبوع (ريال)'],
-     ['ptsBlock', 'عدد النقاط للتحويل'], ['ptsBlockSar', 'قيمتها بالريال'], ['streakBonus', 'مكافأة ٧ أيام مراجعة (نقاط)'], ['dayMin', 'أقل نقاط مراجعة يومياً للسلسلة'], ['dayMax', 'أقصى نقاط في اليوم'], ['penaltyPerDay', 'خصم كل يوم انقطاع (نقاط)'], ['penaltyMaxDays', 'أقصى أيام تُخصم في المرة'], ['hwSub', 'ريال لكل مادة واجب'], ['hwMax', 'أقصى ريال للواجب في اليوم'], ['rev4Sar', 'أقصى ريال لمراجعة كل ٤ صفحات']]
+     ['ptsBlock', 'عدد النقاط للتحويل'], ['ptsBlockSar', 'قيمتها بالريال'], ['streakBonus', 'مكافأة ٧ أيام مراجعة (نقاط)'], ['dayMin', 'أقل نقاط مراجعة يومياً للسلسلة'], ['dayMax', 'أقصى نقاط في اليوم'], ['penaltyPerDay', 'خصم كل يوم انقطاع (نقاط)'], ['penaltyMaxDays', 'أقصى أيام تُخصم في المرة'], ['hwSub', 'ريال لكل مادة واجب'], ['hwMax', 'أقصى ريال للواجب في اليوم'], ['rev4Sar', 'أقصى ريال لمراجعة كل ٤ صفحات'], ['fullDay', 'مكافأة اليوم الكامل: واجب + مراجعة + حفظ (ريال)']]
       .map(([k, l]) => '<div class="cfgRow"><span>' + l + '</span><input type="number" min="0" step="any" data-cfg="' + k + '" value="' + RWC[k] + '"></div>').join('') +
     '<div style="color:var(--dim);font-size:13px;line-height:1.8">مثال بالقيم الحالية: سورة النبأ = ' + fmtSar(surahPrize(77)) + ' ريال · جزء عمّ كله حفظاً ≈ ' +
       fmtSar((() => { let t = 0; for (let si = 77; si <= 113; si++) t += surahPrize(si); return t; })()) + ' ريال</div>' +
@@ -1899,8 +1978,9 @@ function parentHwRows(p, set) {
   const hwTxt = today.hwOk ? '✅ ' + (hwSum(today.hw) ? arNum(Math.round(hwSum(today.hw))) + ' نقطة' : 'مفتوح') : (hwSum(today.hw) ? '◐ جزئي ' + arNum(Math.round(hwSum(today.hw))) + ' نقطة' : (need ? '⏳ لم يُعتمد' : '— إجازة'));
   const opt = (k, vals, def, lab) => '<select style="width:110px" data-kset="' + k + '" data-kid="' + p.id + '">' + vals.map(v => '<option value="' + v + '"' + ((set[k] == null ? def : +set[k]) === v ? ' selected' : '') + '>' + lab(v) + '</option>').join('') + '</select>';
   return '<div class="kn" style="font-size:16px;margin-top:10px">📚 الواجب والمهمة اليومية</div>' +
-    '<div style="font-size:14px;color:var(--dim);margin-bottom:6px">اليوم: الواجب ' + hwTxt + ' · مراجعة ' + arNum(Object.keys(today.r || {}).length) + ' · حفظ ' + arNum(Object.keys(today.h || {}).length) + '</div>' +
+    '<div style="font-size:14px;color:var(--dim);margin-bottom:6px">اليوم: الواجب ' + hwTxt + ' · مراجعة ' + arNum(Object.keys(today.r || {}).length) + ' · حفظ ' + arNum(Object.keys(today.h || {}).length) + (CW[p.id] && CW[p.id].w.fullDays[todayKey()] ? ' · <b style="color:#5fd39b">🌟 يوم كامل</b>' : '') + '</div>' +
     '<div class="cfgRow"><span>🔒 القرآن بعد الواجب (الأحد–الخميس)</span>' + opt('hwGate', [1, 0], 1, v => v ? 'مفعّل' : 'مُوقف') + '</div>' +
+    '<div class="cfgRow"><span>📷 صورة الواجب مع الطلب</span>' + opt('hwPhoto', [1, 0], 1, v => v ? 'إجباري' : 'مش لازم') + '</div>' +
     '<div class="cfgRow"><span>📚 المواد (افصل بفاصلة)</span><input type="text" style="width:60%" data-kset="subs" data-kid="' + p.id + '" value="' + kidSubs(set, p.id).join('، ') + '"></div>' +
     '<div class="cfgRow"><span>🔁 مراجعات في اليوم</span>' + opt('maxRev', [1, 2, 3, 0], 1, v => v ? arNum(v) + (v === 1 ? ' سورة' : ' سور') : 'بلا حد') + '</div>' +
     '<div class="cfgRow"><span>🎧 مقاطع حفظ في اليوم</span>' + opt('maxHifz', [1, 2, 3, 0], 1, v => v ? arNum(v) + (v === 1 ? ' مقطع' : ' مقاطع') : 'بلا حد') + '</div>' +
@@ -2156,16 +2236,16 @@ function cloudComputeWallet(kd, days, led) {
     }
     dp = Math.min(dp, C.dayMax);
     if (d === today) todayPts = dp;
-    const active = dp >= C.dayMin;
+    const active = dp >= C.dayMin, newRule = d >= FULL_FROM;
     if (active) {
       flushMiss(d);
-      w.active[d] = 1; lastActive = d;
-      streak++;
+      w.active[d] = 1;
+      if (!newRule) { lastActive = d; streak++; }
       if (dp > 0) { addPts(dp, d); hist.push({ d, a: 0, pts: dp, why: '⭐ نقاط القرآن' }); }
-      if (C.streakDays > 0 && streak % C.streakDays === 0) { addPts(C.streakBonus, d); hist.push({ d, a: 0, pts: C.streakBonus, why: '🔥 مكافأة ' + arNum(C.streakDays) + ' أيام متتالية' }); }
+      if (!newRule && C.streakDays > 0 && streak % C.streakDays === 0) { addPts(C.streakBonus, d); hist.push({ d, a: 0, pts: C.streakBonus, why: '🔥 مكافأة ' + arNum(C.streakDays) + ' أيام متتالية' }); }
     } else {
       if (dp > 0) { addPts(dp, d); hist.push({ d, a: 0, pts: dp, why: '⭐ نقاط القرآن' }); }
-      if (d < today && !onVac(d)) { missRun++; streak = 0; }
+      if (d < today && !onVac(d)) { missRun++; if (!newRule) streak = 0; }
     }
     if (x && x.hw) {
       const hp = Math.min(hwSum(x.hw), Math.round((C.hwMax != null ? C.hwMax : 1) / rate));
@@ -2185,6 +2265,14 @@ function cloudComputeWallet(kd, days, led) {
         if (!l.some(t => t <= d && Math.round((new Date(d + 'T12:00:00') - new Date(t + 'T12:00:00')) / 86400000) <= 6)) all = false;
       }
       if (all) { w.juzAward[j] = d; addSar(C.juzBonus, d, 'تسميع ' + JUZ_NAME[j] + ' كاملاً خلال أسبوع'); }
+    }
+    if (newRule) {
+      const dpp = dayParts(kd, x, d);
+      if (dpp.hw && dpp.rev && dpp.hifz) {
+        w.fullDays[d] = 1; lastActive = d; streak++;
+        if (+C.fullDay > 0) addSar(+C.fullDay, d, '🌟 يوم كامل — واجب ومراجعة وحفظ');
+        if (C.streakDays > 0 && streak % C.streakDays === 0) { addPts(C.streakBonus, d); hist.push({ d, a: 0, pts: C.streakBonus, why: '🔥 مكافأة ' + arNum(C.streakDays) + ' أيام كاملة متتالية' }); }
+      } else if (d < today && !onVac(d)) streak = 0;
     }
     for (const l of (ledBy[d] || []).sort((p, q) => (p.n || 0) - (q.n || 0))) {
       if (+l.a) addSar(+l.a, d, l.why || (l.a > 0 ? '🎁 مكافأة من بابا' : '💵 استلم من بابا'));
@@ -2289,6 +2377,14 @@ function cloudApplyCurrent(st) {
     }
     return;
   }
+  if (old && W.fullDays && W.fullDays[todayKey()] && !(old.fullDays || {})[todayKey()]) {
+    const fk = 'tasmee_fullshown@' + profileId;
+    if (localStorage.getItem(fk) !== todayKey()) {
+      try { localStorage.setItem(fk, todayKey()); } catch (e) {}
+      rwCelebrate('🌟', 'يوم كامل!', 'واجب + مراجعة + حفظ' + (+RWC.fullDay > 0 ? ' — مكافأة ' + fmtSar(+RWC.fullDay) + ' ريال' : '') + ' · 🔥 ' + arNum(W.streak.n || 0) + ' ورا بعض',
+        'ما شاء الله يا ' + profileName() + '، ' + gx('خلّصت', 'خلّصتِ') + ' مهمة اليوم كلها، يوم كامل');
+    }
+  }
   if (!old || Date.now() - cloudLocalAct > 20000) return;
   for (const si in W.surahAward) if (!old.surahAward[si] && W.surahAward[si] !== 'قبل') {
     const a = surahPrize(+si);
@@ -2304,7 +2400,7 @@ function cloudApplyCurrent(st) {
       gx('أحسنت يا ', 'أحسنتِ يا ') + profileName() + '، رصيدك وصل ' + sarSpoken(Math.floor(W.sar)));
   if (W.streak.n > (old.streak.n || 0) && RWC.streakDays > 0 && W.streak.n % RWC.streakDays === 0)
     rwCelebrate('🔥', arNum(RWC.streakDays) + ' أيام متتالية!', '+' + arNum(RWC.streakBonus) + ' نقطة مكافأة المثابرة',
-      'ما شاء الله يا ' + profileName() + '، ' + RWC.streakDays + ' أيام من المراجعة، ' + gx('كسبت', 'كسبتِ') + ' ' + RWC.streakBonus + ' نقطة');
+      'ما شاء الله يا ' + profileName() + '، ' + RWC.streakDays + ' أيام كاملة ورا بعض، ' + gx('كسبت', 'كسبتِ') + ' ' + RWC.streakBonus + ' نقطة');
 }
 
 /* قائمة الأولاد والقيم ورمز بابا من وثيقة العائلة */
@@ -2366,7 +2462,9 @@ function cloudWatchKidParent(p) {
       parentRefreshSoon();
     });
     cloudUnsubs.push(FB.onSnapshot(fcol('fam', CL.f, 'kid', p.id, 'req'), s => {
-      PREQ[p.id] = s.docs.map(d => Object.assign({ id: d.id, k: p.id }, d.data())).filter(r => r.st === 'wait' && (r.kind === 'hw' ? r.d === todayKey() : Date.now() - (r.t || 0) < 15 * 60000));
+      const all = s.docs.map(d => Object.assign({ id: d.id, k: p.id }, d.data()));
+      for (const r of all) if (r.kind === 'hw' && r.d && r.d < todayKey() && (r.st === 'wait' || r.imgs)) FB.deleteDoc(fdoc('fam', CL.f, 'kid', p.id, 'req', r.id)).catch(() => {});   // طلبات قديمة بصورها
+      PREQ[p.id] = all.filter(r => r.st === 'wait' && (r.kind === 'hw' ? r.d === todayKey() : Date.now() - (r.t || 0) < 15 * 60000));
       showParentRequests();
     }, cloudErr));
     cloudUnsubs.push(FB.onSnapshot(fcol('fam', CL.f, 'kid', p.id, 'mig'), s => {
@@ -2417,6 +2515,8 @@ function hwEditor(k, d, kidDone, req) {
     const many = subs.length > 5;
     box.innerHTML = '<div class="big"' + (many ? ' style="font-size:28px"' : '') + '>📚</div><div class="t1">' + (p ? p.name : '') + ' — واجب ' + (d === todayKey() ? 'النهارده' : d) + '</div>' +
       (req && req.txt ? '<div class="t2">' + req.txt + '</div>' : '') +
+      (req && Array.isArray(req.imgs) && req.imgs.length ? '<div class="apvImgs">' + req.imgs.map((u, i) => '<img src="' + u + '" data-zoom="' + i + '" alt="">').join('') + '</div><div style="font-size:12px;color:var(--dim);margin-top:-6px;margin-bottom:6px">اضغط على الصورة لتكبيرها</div>' :
+        (req && req.subs && req.subs.length ? '<div style="font-size:13px;color:#f0b9b9;margin-bottom:6px">📷 بدون صورة</div>' : '')) +
       '<div style="font-size:13px;color:var(--dim);margin-bottom:6px">اضغط على المادة لتغيير حالتها</div>' +
       '<div style="display:grid;gap:6px;text-align:right' + (many ? ';grid-template-columns:1fr 1fr' : '') + '">' + subs.map(x => '<button class="smallBtn" data-hst="' + x.replace(/"/g, '') + '" style="display:flex;justify-content:space-between;gap:4px;margin:0;font-size:' + (many ? '14px;padding:9px 8px' : '16px') +
         (S[x] === 'done' ? ';border-color:#5fd39b' : S[x] === 'todo' ? ';border-color:#f0b9b9' : ';opacity:.7') + '"><span>' + x + '</span><span>' + lab[S[x]] + '</span></button>').join('') + '</div>' +
@@ -2424,6 +2524,7 @@ function hwEditor(k, d, kidDone, req) {
         '<br>' + (open ? '🔓 القرآن هيتفتح' : '🔒 القرآن يفضل مقفول لحد ما يخلّص الباقي') + '</div>' +
       '<div class="quizBtns"><button id="apvOk" class="smallBtn gold">💾 اعتماد</button><button id="apvNo" class="smallBtn">إلغاء</button></div>';
     box.querySelectorAll('[data-hst]').forEach(bt => bt.onclick = () => { const x = bt.dataset.hst; S[x] = S[x] === 'done' ? 'todo' : S[x] === 'todo' ? 'none' : 'done'; draw(); });
+    box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => { const v = $('imgView'); v.querySelector('img').src = req.imgs[+im.dataset.zoom]; v.style.display = 'flex'; });
     $('apvOk').onclick = async () => {
       if (isKid() && !(await askParent('اعتماد واجب ' + (p ? p.name : '')))) return;
       box.style.display = 'none';
@@ -2432,13 +2533,13 @@ function hwEditor(k, d, kidDone, req) {
       for (const x of subs) { hwSt[x] = S[x]; if (S[x] === 'done') { const v = Math.min(each, left); if (v > 0) hw[x] = v; left -= v; } }
       try {
         await FB.setDoc(fdoc('fam', CL.f, 'kid', k, 'day', d), { hw, hwSt, hwOk: open ? 1 : 0, at: FB.serverTimestamp() }, { mergeFields: ['hw', 'hwSt', 'hwOk', 'at'] });
-        if (req) await FB.updateDoc(fdoc('fam', CL.f, 'kid', k, 'req', req.id), { st: open ? 'ok' : 'part', by: cloudUid });
+        if (req) await FB.updateDoc(fdoc('fam', CL.f, 'kid', k, 'req', req.id), { st: open ? 'ok' : 'part', by: cloudUid, imgs: FB.deleteField() });
       } catch (e) { cloudErr(e); }
       parentRefreshSoon();
     };
     $('apvNo').onclick = () => {
       box.style.display = 'none';
-      if (req) FB.updateDoc(fdoc('fam', CL.f, 'kid', k, 'req', req.id), { st: 'no', by: cloudUid }).catch(cloudErr);
+      if (req) FB.updateDoc(fdoc('fam', CL.f, 'kid', k, 'req', req.id), { st: 'no', by: cloudUid, imgs: FB.deleteField() }).catch(cloudErr);
     };
   };
   box.dataset.role = 'parent';
