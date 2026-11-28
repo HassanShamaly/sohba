@@ -370,7 +370,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.14</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.15</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -2812,6 +2812,7 @@ function settingsCardHTML() {
   }
   return '<div class="statCard"><div class="statTitle">⚙️ الإعدادات</div>' +
     '<div class="setRow"><span>حجم خط المصحف</span><select class="fontSel"></select></div>' +
+    '<div class="setRow"><span>🗣 صوت التطبيق<br><span style="color:var(--dim);font-size:13px">اختار أوضح صوت على الجوال ده</span></span><span><select id="voiceSel" style="max-width:150px"></select> <button class="smallBtn" id="btnVoiceTest">▶</button></span></div>' +
     local +
     '<div class="setRow"><span>🔊 صوت القراء المحفوظ على الجهاز<br><span id="audioCount" style="color:var(--dim);font-size:13px">…</span></span>' +
     '<button class="smallBtn" id="btnAudioClear">🗑 مسح</button></div>' +
@@ -2844,6 +2845,19 @@ function wireStatsExtras() {
     swMsg({ type: 'audioClear' });
   };
   swMsg({ type: 'audioCount' });
+  const vsel = $('voiceSel');
+  if (vsel) {
+    const fill = () => {
+      const vs = arVoices().sort((a, b) => voiceScore(b) - voiceScore(a));
+      let want = ''; try { want = localStorage.getItem(VOICE_KEY) || ''; } catch (e) {}
+      vsel.innerHTML = '<option value="">تلقائي (الأفضل)</option>' + vs.map(v => '<option value="' + v.voiceURI.replace(/"/g, '&quot;') + '"' + (v.voiceURI === want ? ' selected' : '') + '>' + v.name.replace(/</g, '') + ' (' + v.lang + ')</option>').join('');
+      if (!vs.length) vsel.innerHTML = '<option value="">لا يوجد صوت عربي</option>';
+    };
+    fill();
+    try { speechSynthesis.addEventListener('voiceschanged', fill, { once: true }); } catch (e) {}
+    vsel.onchange = () => { try { localStorage.setItem(VOICE_KEY, vsel.value); } catch (e) {} arVoice = undefined; pickArabicVoice(); };
+    $('btnVoiceTest').onclick = async () => { arVoice = undefined; await pickArabicVoice(); try { speechSynthesis.cancel(); } catch (e) {} speak(isKid() ? cheer('done') : 'بسم الله الرحمن الرحيم، أهلاً بيك في صحبة القرآن.', 6000); };
+  }
   $('btnExport').onclick = exportBackup;
   $('btnImport').onclick = () => $('importFile').click();
 }
@@ -3793,10 +3807,11 @@ function gLabel(s) {
   return '🔗 سمّع من أول السورة حتى الآية ' + arNum(s.b + 1);
 }
 function gSpoken(s) {
-  if (s.k === 'ayah') return 'سمّع الآية ' + (s.a + 1);
-  if (s.k === 'cum') return 'سمّع من الآية ' + (s.a + 1) + ' إلى ' + (s.b + 1);
-  if (s.k === 'prev') return 'الآن اربط بالمقطع السابق، سمّع من الآية ' + (s.a + 1);
-  return 'الآن سمّع من أول السورة';
+  const k = isKid(), say = gx('سمّع', 'سمّعي');
+  if (s.k === 'ayah') return k ? 'يلا ' + say + ' الآية ' + (s.a + 1) + '.' : 'سمّع الآية ' + (s.a + 1);
+  if (s.k === 'cum') return k ? say + ' من الآية ' + (s.a + 1) + ' لحد ' + (s.b + 1) + '.' : 'سمّع من الآية ' + (s.a + 1) + ' إلى ' + (s.b + 1);
+  if (s.k === 'prev') return k ? 'دلوقتي ' + gx('اربط', 'اربطي') + ' بالمقطع اللي قبله، ' + say + ' من الآية ' + (s.a + 1) + '.' : 'الآن اربط بالمقطع السابق، سمّع من الآية ' + (s.a + 1);
+  return k ? 'وآخر خطوة، ' + say + ' السورة من أولها. إنت قدّها!'.replace('إنت قدّها', gx('إنت قدّها', 'إنتِ قدّها')) : 'الآن سمّع من أول السورة';
 }
 function gStart(fresh) {
   if (!hifz) return;
@@ -3948,7 +3963,7 @@ async function gStepDone(R) {
     if (!isKid()) {   // الطفل: لا نقاط ولا تسجيل حفظ إلا بإكمال المسار كله (في gDone)
       if (s.k === 'surah' || (s.k === 'prev' && s.a === 0)) memMark(hifz.si, hifz.to);
     }
-    if (isKid() && (s.k === 'cum' || s.k === 'prev' || s.k === 'surah') && !R.byParent) await speak(gx('أحسنت يا ', 'أحسنتِ يا ') + profileName(), 2500);
+    if (isKid() && (s.k === 'cum' || s.k === 'prev' || s.k === 'surah') && !R.byParent) await speak(cheer('step'), 3000);
     await new Promise(r => setTimeout(r, 500));
     if (!G || tok !== G.tok) return;
     G.idx++;
@@ -3959,7 +3974,7 @@ async function gStepDone(R) {
   const bad = R.firstBad != null ? R.firstBad : s.a;
   setBanner('⚠️ لم تُحتسب — استمع للآية ' + arNum(bad + 1) + ' ثم أعد', '');
   try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {}
-  await speak('لم تحتسب، استمع للآية ثم أعد', 4000);
+  await speak(isKid() ? cheer('retry') : 'لم تحتسب، استمع للآية ثم أعد', 5000);
   if (!(await gWait(tok))) return;
   gListen(bad, () => gRun());
 }
@@ -4002,8 +4017,8 @@ async function gDone() {
   if (isKid()) {
     const n = kidGained();
     if (n > 0) $('phaseBanner').innerHTML += '<div style="color:#14532d;font-size:19px;font-weight:800;margin-top:6px">⭐ +' + arNum(n) + ' نقطة</div>';
-    await speak('ما شاء الله يا ' + profileName() + '، ' + gx(last ? 'أتممت حفظ السورة' : 'حفظت المقطع', last ? 'أتممتِ حفظ السورة' : 'حفظتِ المقطع') +
-      (n > 0 ? '، ' + gx('وكسبت', 'وكسبتِ') + ' ' + ptsSpoken(n) : '') + (last ? '' : '. ' + gx('اضغط', 'اضغطي') + ' المقطع التالي، أو إنهاء'), 8000);
+    await speak(cheer('done') + ' ' + gx(last ? 'خلّصت حفظ السورة كلها' : 'حفظت المقطع', last ? 'خلّصتِ حفظ السورة كلها' : 'حفظتِ المقطع') +
+      (n > 0 ? '، ' + gx('وكسبت', 'وكسبتِ') + ' ' + ptsSpoken(n) : '') + (last ? '.' : '. ' + gx('اضغط', 'اضغطي') + ' المقطع التالي، أو إنهاء.'), 9000);
     kidSessReset();
     return;
   }
@@ -4041,8 +4056,7 @@ function pickArabicVoice() {
     const pick = () => {
       const vs = speechSynthesis.getVoices();
       if (!vs.length) return false;
-      arVoice = vs.find(v => /^ar[-_]SA/i.test(v.lang) && v.localService) ||
-                vs.find(v => /^ar[-_]SA/i.test(v.lang)) || vs.find(v => /^ar/i.test(v.lang)) || null;
+      arVoice = bestVoice(vs);
       if (!settled) { settled = true; res(arVoice); }
       return true;
     };
@@ -4050,6 +4064,30 @@ function pickArabicVoice() {
     speechSynthesis.addEventListener('voiceschanged', pick, { once: true });
     setTimeout(() => { if (!settled) { settled = true; res(null); } }, 1500); // بعض أجهزة أندرويد لا تسرد الأصوات وتنطق رغم ذلك
   });
+}
+/* 🗣 اختيار أحسن صوت عربي على الجهاز (أو اللي اختاره المستخدم في الإعدادات) */
+const VOICE_KEY = 'tasmee_voice';
+function voiceScore(v) {
+  let n = 0;
+  if (/natural|neural|online|enhanced|premium|wavenet/i.test(v.name)) n += 4;
+  if (/google/i.test(v.name)) n += 3;
+  if (/microsoft|samsung|apple|siri/i.test(v.name)) n += 2;
+  if (/^ar[-_]EG/i.test(v.lang)) n += 3;          // العبارات مكتوبة بالمصري
+  else if (/^ar[-_](SA|AE|XA)/i.test(v.lang)) n += 2;
+  else if (/^ar/i.test(v.lang)) n += 1;
+  return n;
+}
+const arVoices = () => { try { return speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)); } catch (e) { return []; } };
+function bestVoice(vs) {
+  const ar = (vs || speechSynthesis.getVoices()).filter(v => /^ar/i.test(v.lang));
+  if (!ar.length) return null;
+  let want = ''; try { want = localStorage.getItem(VOICE_KEY) || ''; } catch (e) {}
+  return (want && ar.find(v => v.voiceURI === want)) || ar.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+}
+/* تنظيف الكلام قبل النطق: بلا إيموجي ولا رموز */
+function sayClean(t) {
+  return String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s*[—–]\s*/g, '، ').replace(/\s+([،.!؟])/g, '$1').replace(/[«»"]/g, '').replace(/\s+/g, ' ').trim();
 }
 /* تقسيم النص الطويل إلى جمل (محركات النطق تقطع النصوص الطويلة) */
 function ttsChunks(t) {
@@ -4658,16 +4696,46 @@ async function tapPlay(si, idx, el) {
 function speak(txt, maxMs) {
   return new Promise(resolve => {
     if (!('speechSynthesis' in window)) return resolve();
+    txt = sayClean(txt);
+    if (!txt) return resolve();
     let fin = false;
     const end = () => { if (fin) return; fin = true; resolve(); };
     try {
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'ar-SA'; u.rate = 1.05;
-      u.onend = end; u.onerror = end;
-      speechSynthesis.speak(u);
-      setTimeout(end, maxMs || 5000);
+      if (arVoice === undefined) pickArabicVoice();
+      const v = arVoice || bestVoice();
+      const kid = typeof isKid === 'function' && isKid();
+      const parts = txt.split(/(?<=[،.!؟?])\s+/).filter(Boolean);    // جملة جملة = نطق أوضح ووقفات طبيعية
+      parts.forEach((ch, i) => {
+        const u = new SpeechSynthesisUtterance(ch);
+        u.lang = v ? v.lang : 'ar-SA';
+        try { if (v) u.voice = v; } catch (e) {}
+        u.rate = kid ? 0.92 : 0.98; u.pitch = kid ? 1.1 : 1;
+        if (i === parts.length - 1) { u.onend = end; u.onerror = end; }
+        speechSynthesis.speak(u);
+      });
+      setTimeout(end, Math.max(maxMs || 5000, 1500 + txt.length * 85));
     } catch (e) { end(); }
   });
+}
+/* 🌟 عبارات تشجيع للأطفال (بالمصري) — عشوائية ومن غير تكرار ورا بعض */
+const CHEERS = {
+  step: [['برافو يا {n}!', 'برافو يا {n}!'], ['شاطر يا {n}، كمّل كده!', 'شاطرة يا {n}، كمّلي كده!'], ['الله ينوّر عليك!', 'الله ينوّر عليكِ!'],
+    ['ممتاز! إنت بطل.', 'ممتازة! إنتِ بطلة.'], ['حلو أوي، يلا اللي بعدها.', 'حلو أوي، يلا اللي بعدها.'], ['ما شاء الله، حفظك بيقوى!', 'ما شاء الله، حفظك بيقوى!'],
+    ['عاش يا {n}!', 'عاش يا {n}!'], ['أيوه كده، إنت جامد!', 'أيوه كده، إنتِ جامدة!'], ['هايل! كمّل يا بطل.', 'هايل! كمّلي يا بطلة.']],
+  retry: [['ولا يهمك يا {n}، اسمع الآية كويس وجرّب تاني.', 'ولا يهمك يا {n}، اسمعي الآية كويس وجرّبي تاني.'],
+    ['قرّبت خالص! اسمع تاني وهتعرفها.', 'قرّبتِ خالص! اسمعي تاني وهتعرفيها.'], ['مفيش مشكلة، كلنا بنغلط. يلا نحاول تاني.', 'مفيش مشكلة، كلنا بنغلط. يلا نحاول تاني.'],
+    ['ركّز معايا يا بطل، اسمع الآية وبعدين سمّع.', 'ركّزي معايا يا بطلة، اسمعي الآية وبعدين سمّعي.']],
+  done: [['ما شاء الله يا {n}! إنت بطل القرآن.', 'ما شاء الله يا {n}! إنتِ بطلة القرآن.'], ['الله أكبر! برافو عليك يا {n}.', 'الله أكبر! برافو عليكِ يا {n}.'],
+    ['ربنا يبارك فيك يا {n}، بابا هيفرح بيك أوي.', 'ربنا يبارك فيكِ يا {n}، بابا هيفرح بيكِ أوي.'], ['يا سلام يا {n}! إنت نجم النهارده.', 'يا سلام يا {n}! إنتِ نجمة النهارده.'],
+    ['أَحْسَنْتَ يا {n}! كل حرف بحسنة، والحسنة بعشر أمثالها.', 'أَحْسَنْتِ يا {n}! كل حرف بحسنة، والحسنة بعشر أمثالها.']]
+};
+const cheerLast = {};
+function cheer(kind) {
+  const L = CHEERS[kind] || CHEERS.step;
+  let i = Math.floor(Math.random() * L.length);
+  if (L.length > 1 && i === cheerLast[kind]) i = (i + 1) % L.length;
+  cheerLast[kind] = i;
+  return gx(L[i][0], L[i][1]).replace(/\{n\}/g, profileName());
 }
 
 function holdRecog() { recogHold = true; try { recog && recog.abort(); } catch (e) {} }
@@ -4920,7 +4988,7 @@ function finishReview() {
     if (n > 0) $('phaseBanner').innerHTML += '<div style="color:#14532d;font-size:19px;font-weight:800;margin-top:6px">⭐ +' + arNum(n) + ' نقطة</div>';
     $('phaseBanner').innerHTML += awardNote(res);
     const badN = res && res.list ? res.list.filter(x => !x.ok).length : 0;
-    speak(gx('أحسنت يا ', 'أحسنتِ يا ') + profileName() + '، ' + gx('أتممت', 'أتممتِ') + ' المراجعة' + (n > 0 ? '، ' + gx('وكسبت', 'وكسبتِ') + ' ' + ptsSpoken(n) : '') +
+    speak(cheer('done') + ' ' + gx('خلّصت', 'خلّصتِ') + ' المراجعة' + (n > 0 ? '، ' + gx('وكسبت', 'وكسبتِ') + ' ' + ptsSpoken(n) : '') +
       (badN ? '. وفيه ' + (badN === 1 ? 'صفحة' : badN + ' صفحات') + ' فيها أكتر من خطأين ما اتحسبتش' : ''), 7000);
   }
 }
