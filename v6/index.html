@@ -370,7 +370,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.13</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.14</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -1361,12 +1361,12 @@ function renderHwCard(gate) {
   el.className = 'kidCard';
   if (gate.pending) {
     el.innerHTML = '<div class="kIco">⏳</div><div class="kT">الواجب</div><div class="kD">' + gx('أرسلت', 'أرسلتِ') + ' لبابا — مستنيين موافقته على جواله</div>' +
-      '<button class="hwSmall" id="hwPin">🔑 بابا جنبي</button>';
+      '';
   } else {
     const st = KDAY.hwSt || {};
     const doneBefore = gate.subs.filter(x => st[x] === 'done'), todo = gate.subs.filter(x => st[x] === 'todo');
     hwSel = new Set([...hwSel].filter(x => gate.subs.includes(x) && st[x] !== 'done'));
-    el.innerHTML = '<div class="kIco">📚</div><div class="kT">الواجب أولاً</div>' +
+    el.innerHTML = '<div class="kIco">📚</div><div class="kT">الواجب</div>' +
       (doneBefore.length ? '<div class="kD">✅ اتعمد: ' + doneBefore.join('، ') + (todo.length ? '<br>⏳ لسه: <b>' + todo.join('، ') + '</b>' : '') + '</div>' : '') +
       '<div class="kD">' + gx('اختر', 'اختاري') + ' المواد اللي ' + gx('خلّصت', 'خلّصتِ') + ' واجبها:</div>' +
       '<div class="hwChips">' + gate.subs.filter(x => st[x] !== 'done').map(x => '<button class="hwChip" data-hw="' + x.replace(/"/g, '') + '" aria-pressed="' + hwSel.has(x) + '">' + (st[x] === 'todo' ? '⏳ ' : '') + x + '</button>').join('') + '</div>' +
@@ -1375,14 +1375,14 @@ function renderHwCard(gate) {
         (hwPics.length < 3 ? '<label class="hwCam">📷 ' + (hwPics.length ? 'صورة كمان' : gx('صوّر', 'صوّري') + ' الواجب') + '<input type="file" accept="image/*" capture="environment" id="hwCamIn"></label>' : '') +
         (hwPics.length ? '' : '<div class="kD" style="font-size:14px">صوّر الكراسة علشان بابا يشوف الواجب ويعتمده</div>') : '') +
       '<button class="kGo" id="hwDone"' + (hwSel.size && hwPicsOk() ? '' : ' disabled style="opacity:.5"') + '>✅ ' + gx('خلّصت', 'خلّصت') + ' الواجب</button><br>' +
-      '<button class="hwSmall" id="hwNone">😊 مفيش واجب النهارده</button> &nbsp; <button class="hwSmall" id="hwPin">🔑 بابا جنبي</button>';
+      '<button class="hwSmall" id="hwNone">😊 مفيش واجب النهارده</button>';
     el.querySelectorAll('[data-hw]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = b.dataset.hw; hwSel.has(x) ? hwSel.delete(x) : hwSel.add(x); renderHwCard(kidGate()); });
     $('hwDone').onclick = e => { e.stopPropagation(); if (!hwSel.size) return; if (!hwPicsOk()) { speak(gx('صوّر', 'صوّري') + ' الواجب الأول', 2500); return; } kidHwRequest([...hwSel]); };
     if ($('hwCamIn')) { $('hwCamIn').onclick = e => e.stopPropagation(); $('hwCamIn').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { hwPics.push(await shrinkImg(f)); } catch (er) { alert('تعذّر قراءة الصورة'); } renderHwCard(kidGate()); }; }
     el.querySelectorAll('[data-pic]').forEach(im => im.onclick = e => { e.stopPropagation(); if (confirm('حذف الصورة دي؟')) { hwPics.splice(+im.dataset.pic, 1); renderHwCard(kidGate()); } });
     $('hwNone').onclick = e => { e.stopPropagation(); kidHwRequest([]); };
   }
-  $('hwPin').onclick = async e => {
+  if ($('hwPin')) $('hwPin').onclick = async e => {
     e.stopPropagation();
     if (!(await askParent('فتح القرآن اليوم لـ' + profileName()))) return;
     try { localStorage.setItem('tasmee_hwlocal@' + profileId, todayKey()); } catch (e2) {}
@@ -1437,7 +1437,7 @@ function kidHwWatch() {
     try { hwUnsub(); } catch (e) {} hwUnsub = null;
     try { localStorage.removeItem('tasmee_hwreq@' + profileId); } catch (e) {}
     if (d.st === 'ok') speak(gx('ممتاز يا ', 'ممتازة يا ') + profileName() + '، بابا اعتمد الواجب. يلا على القرآن', 5000);
-    else if (d.st === 'part') rwCelebrate('📚', 'بابا اعتمد جزء من الواجب 👍', gx('كمّل الباقي وابعت تاني', 'كمّلي الباقي وابعتي تاني') + ' — القرآن بعد الواجب كله', 'بابا اعتمد جزء من الواجب، ' + gx('كمّل الباقي وابعت تاني', 'كمّلي الباقي وابعتي تاني'));
+    else if (d.st === 'part') rwCelebrate('📚', 'بابا اعتمد جزء من الواجب 👍', gx('كمّل الباقي وابعت تاني', 'كمّلي الباقي وابعتي تاني') + ' — وتاخد نقاطه', 'بابا اعتمد جزء من الواجب، ' + gx('كمّل الباقي وابعت تاني', 'كمّلي الباقي وابعتي تاني'));
     else rwCelebrate('📚', 'بابا يقول: لسه', gx('كمّل واجبك وابعت تاني', 'كمّلي واجبك وابعتي تاني'), 'بابا يقول ' + gx('كمّل واجبك وابعت تاني', 'كمّلي واجبك وابعتي تاني'));
     renderKidCards();
   }, () => {});
@@ -1445,7 +1445,7 @@ function kidHwWatch() {
 function kidApplyLocks(r, h, gate, cap) {
   const done = $('kidDone');
   done.style.display = 'none';
-  if (gate.need) {
+  if (false) {   // v8.14: الواجب لم يعد يقفل القرآن — يبقى كارت بنقاط ويُحسب في «مهمة اليوم»
     for (const el of [r, h]) {
       el.classList.add('locked');
       const go = el.querySelector('.kGo'); if (go) go.textContent = '🔒 بعد الواجب';
@@ -1979,7 +1979,7 @@ function parentHwRows(p, set) {
   const opt = (k, vals, def, lab) => '<select style="width:110px" data-kset="' + k + '" data-kid="' + p.id + '">' + vals.map(v => '<option value="' + v + '"' + ((set[k] == null ? def : +set[k]) === v ? ' selected' : '') + '>' + lab(v) + '</option>').join('') + '</select>';
   return '<div class="kn" style="font-size:16px;margin-top:10px">📚 الواجب والمهمة اليومية</div>' +
     '<div style="font-size:14px;color:var(--dim);margin-bottom:6px">اليوم: الواجب ' + hwTxt + ' · مراجعة ' + arNum(Object.keys(today.r || {}).length) + ' · حفظ ' + arNum(Object.keys(today.h || {}).length) + (CW[p.id] && CW[p.id].w.fullDays[todayKey()] ? ' · <b style="color:#5fd39b">🌟 يوم كامل</b>' : '') + '</div>' +
-    '<div class="cfgRow"><span>🔒 القرآن بعد الواجب (الأحد–الخميس)</span>' + opt('hwGate', [1, 0], 1, v => v ? 'مفعّل' : 'مُوقف') + '</div>' +
+    '<div class="cfgRow"><span>📚 متابعة الواجب (الأحد–الخميس)</span>' + opt('hwGate', [1, 0], 1, v => v ? 'مفعّل' : 'مُوقف') + '</div>' +
     '<div class="cfgRow"><span>📷 صورة الواجب مع الطلب</span>' + opt('hwPhoto', [1, 0], 1, v => v ? 'إجباري' : 'مش لازم') + '</div>' +
     '<div class="cfgRow"><span>📚 المواد (افصل بفاصلة)</span><input type="text" style="width:60%" data-kset="subs" data-kid="' + p.id + '" value="' + kidSubs(set, p.id).join('، ') + '"></div>' +
     '<div class="cfgRow"><span>🔁 مراجعات في اليوم</span>' + opt('maxRev', [1, 2, 3, 0], 1, v => v ? arNum(v) + (v === 1 ? ' سورة' : ' سور') : 'بلا حد') + '</div>' +
@@ -2521,7 +2521,7 @@ function hwEditor(k, d, kidDone, req) {
       '<div style="display:grid;gap:6px;text-align:right' + (many ? ';grid-template-columns:1fr 1fr' : '') + '">' + subs.map(x => '<button class="smallBtn" data-hst="' + x.replace(/"/g, '') + '" style="display:flex;justify-content:space-between;gap:4px;margin:0;font-size:' + (many ? '14px;padding:9px 8px' : '16px') +
         (S[x] === 'done' ? ';border-color:#5fd39b' : S[x] === 'todo' ? ';border-color:#f0b9b9' : ';opacity:.7') + '"><span>' + x + '</span><span>' + lab[S[x]] + '</span></button>').join('') + '</div>' +
       '<div style="margin:10px 0;font-size:15px;line-height:1.8">' + (due.length ? 'خلّص ' + arNum(dn.length) + ' من ' + arNum(due.length) + ' مواد — <b><bdi dir="ltr">+' + fmtSar(pts * ptsRate()) + '</bdi> ريال</b>' + (each * dn.length > cap ? ' (الحد الأقصى)' : '') : 'مفيش واجب النهارده') +
-        '<br>' + (open ? '🔓 القرآن هيتفتح' : '🔒 القرآن يفضل مقفول لحد ما يخلّص الباقي') + '</div>' +
+        '<br>' + (open ? '🌟 الواجب يتحسب في «مهمة اليوم»' : '⏳ فيه مواد لسه — مش هيتحسب في «مهمة اليوم» لحد ما يخلّصها') + '</div>' +
       '<div class="quizBtns"><button id="apvOk" class="smallBtn gold">💾 اعتماد</button><button id="apvNo" class="smallBtn">إلغاء</button></div>';
     box.querySelectorAll('[data-hst]').forEach(bt => bt.onclick = () => { const x = bt.dataset.hst; S[x] = S[x] === 'done' ? 'todo' : S[x] === 'todo' ? 'none' : 'done'; draw(); });
     box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => { const v = $('imgView'); v.querySelector('img').src = req.imgs[+im.dataset.zoom]; v.style.display = 'flex'; });
