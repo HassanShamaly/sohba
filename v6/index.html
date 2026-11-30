@@ -202,6 +202,11 @@
   #apvBox { position: fixed; left: 16px; right: 16px; top: max(12px, min(22%, 22dvh)); max-height: calc(100dvh - max(12px, min(22%, 22dvh)) - 12px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 85; display: none; background: #14263a; border: 2px solid #7ec8e3; border-radius: 18px; padding: 18px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   #apvBox .quizBtns { position: sticky; bottom: -18px; background: #14263a; padding: 8px 0 18px; margin-bottom: -18px; }
   #apvBox .big { font-size: 40px; } #apvBox .t1 { color: #7ec8e3; font-size: 21px; font-weight: 700; margin-top: 6px; } #apvBox .t2 { font-size: 16px; margin: 8px 0; line-height: 1.8; }
+  #nudgeBox { position: fixed; left: 16px; right: 16px; top: max(12px, min(18%, 18dvh)); z-index: 86; display: none; background: linear-gradient(160deg, #2b2410, #14263a); border: 2px solid var(--gold); border-radius: 22px; padding: 20px 18px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  #nudgeBox .big { font-size: 54px; line-height: 1.1; } #nudgeBox .t1 { color: var(--gold); font-size: 22px; font-weight: 800; margin-top: 6px; }
+  #nudgeBox .t2 { font-size: 18px; line-height: 1.9; margin: 10px 0 14px; } #nudgeBox .t2 b { color: var(--gold); }
+  #nudgeBox .nGo { display: block; width: 100%; padding: 14px; font-size: 20px; font-weight: 800; font-family: inherit; border: none; border-radius: 40px; background: var(--gold); color: #2b2410; margin-bottom: 8px; }
+  #nudgeBox .nLater { background: none; border: none; color: var(--dim); font-size: 15px; font-family: inherit; padding: 6px; }
   #cloudBadge { display: none; text-align: center; color: #7ec8e3; font-size: 13px; margin: -6px 0 12px; }
   #rwToast .t2 { color: var(--text); font-size: 16px; margin-top: 6px; line-height: 1.8; }
   #rewards header, #parent header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
@@ -370,7 +375,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.16</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.17</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -645,6 +650,7 @@
 
 <div id="rwToast"></div>
 <div id="apvBox"></div>
+<div id="nudgeBox"></div>
 
 <!-- ======= شاشة الختمة الشهرية ======= -->
 <section id="khatma" class="screen">
@@ -1592,6 +1598,57 @@ function rwCelebrate(icon, t1, t2, spoken) {
   if (spoken) rwSpeakQ = rwSpeakQ.then(() => speak(spoken, 7000));
 }
 
+/* ---------- 📣 رسالة بابا عند فتح الحساب: مرة عن الحفظ ومرة عن المراجعة (بالتبادل) لو الطفل مش منتظم ---------- */
+const NUDGE_GAP_DAYS = 2;     // «مش منتظم» = مفيش حفظ (أو مراجعة) النهارده ولا امبارح
+function lastDayWith(key) {
+  const days = (CUR_ST && CUR_ST.days) || [];
+  let last = '';
+  for (const x of days) if (x && Object.keys(x[key] || {}).length && x.id > last) last = x.id;
+  if (KDAY && Object.keys(KDAY[key] || {}).length) last = todayKey();
+  return last;
+}
+function nudgeAuto() {
+  if (!isKid() || meAdult() || !CL || running || !$('home').classList.contains('active')) return false;
+  const key = 'tasmee_nudge@' + profileId;
+  let st = {}; try { st = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+  if (Date.now() - (st.t || 0) < 60 * 60000) return false;          // مرة في الساعة على الأكثر
+  const behind = k => { const l = lastDayWith(k); return !l || daysSince(l) >= NUDGE_GAP_DAYS; };
+  const can = { hifz: !!kidHifzTarget() && behind('h'), rev: Object.keys(MEM).length > 0 && !!dailyCandidate() && behind('r') };
+  const order = st.last === 'hifz' ? ['rev', 'hifz'] : ['hifz', 'rev'];   // التبادل: المرة اللي بعدها عن المراجعة
+  const kind = order.find(k => can[k]);
+  if (!kind) return false;
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), last: kind })); } catch (e) {}
+  showNudge(kind);
+  return true;
+}
+function showNudge(kind) {
+  const n = profileName(), box = $('nudgeBox');
+  let icon, t1, t2, say, go;
+  if (kind === 'hifz') {
+    const g = kidHifzTarget(), sn = QURAN[g.si].name, prize = +RWC.surahFixed || 5;
+    icon = '📖'; go = '🎧 ' + gx('يلا أحفظ دلوقتي', 'يلا أحفظ دلوقتي');
+    t1 = 'يا ' + n + '، ' + gx('إنت مش بتحفظ', 'إنتِ مش بتحفظي') + ' بانتظام ليه؟';
+    t2 = 'لازم يكون عندك وقت للحفظ،<br>زي ما عندك وقت للعب 🎮<br>' + gx('خلّص', 'خلّصي') + ' سورة <b>' + sn + '</b> و' + gx('خُد', 'خُدي') + ' من بابا <b>' + fmtSar(prize) + ' ريال</b> 💰';
+    say = 'يا ' + n + '، ' + gx('إنت مش بتحفظ', 'إنتِ مش بتحفظي') + ' بانتظام ليه؟ لازم يكون عندك وقت للحفظ، زي ما عندك وقت للعب. ' +
+      gx('خلّص', 'خلّصي') + ' سورة ' + sn + '، و' + gx('خُد', 'خُدي') + ' من بابا ' + ({ 5: 'خمسة ريال', 10: 'عشرة ريال', 3: 'تلاتة ريال' }[prize] || sarSpoken(prize)) + '.';
+  } else {
+    const c = dailyCandidate(), sn = QURAN[c.si].name;
+    icon = '🔁'; go = '🔁 يلا أراجع دلوقتي';
+    t1 = 'يا ' + n + '، ' + gx('إنت كده هتنسى', 'إنتِ كده هتنسي') + ' السور اللي ' + gx('حفظتها', 'حفظتيها') + '!';
+    t2 = 'المراجعة هي اللي بتثبّت الحفظ 💪<br>' + gx('راجع', 'راجعي') + ' سورة <b>' + sn + '</b> النهارده<br>وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس ⭐';
+    say = 'يا ' + n + '، ' + gx('إنت كده هتنسى', 'إنتِ كده هتنسي') + ' السور اللي ' + gx('حفظتها', 'حفظتيها') + '. المراجعة هي اللي بتثبّت الحفظ. ' +
+      gx('راجع', 'راجعي') + ' سورة ' + sn + ' النهارده، وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس.';
+  }
+  box.innerHTML = '<div class="big">' + icon + '</div><div class="t1">' + t1 + '</div><div class="t2">' + t2 + '</div>' +
+    '<button class="nGo" id="nudgeGo">' + go + '</button><button class="nLater" id="nudgeLater">بعدين</button>';
+  box.style.display = 'block';
+  const close = () => { box.style.display = 'none'; try { speechSynthesis.cancel(); } catch (e) {} };
+  $('nudgeGo').onclick = () => { close(); (kind === 'hifz' ? $('kidHifz') : $('kidReview')).click(); };
+  $('nudgeLater').onclick = () => { close(); setTimeout(rankAuto, 300); };
+  chime(true);
+  setTimeout(() => speak(say, 12000), 400);
+}
+
 /* ---------- 🏆 ترتيب الأسبوع: آخر ٧ أيام — يشيد بالأول ويحثّ الباقين ---------- */
 const RANKC = {};
 async function rankState(k) {
@@ -2367,7 +2424,7 @@ function cloudApplyCurrent(st) {
   if ($('home').classList.contains('active')) renderKidCards();
   if (cloudFirst) {
     cloudFirst = false;
-    setTimeout(rankAuto, 1200);
+    setTimeout(() => { if (!nudgeAuto()) rankAuto(); }, 1200);
     const pen = W.hist.find(h => h.pts < 0 && h.why.startsWith('😔') && daysSince(h.d) <= 0);
     const fk = 'tasmee_penshown@' + profileId;
     if (pen && localStorage.getItem(fk) !== pen.d + ':' + pen.pts) {
