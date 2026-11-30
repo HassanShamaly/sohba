@@ -370,7 +370,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.15</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.16</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -3706,6 +3706,7 @@ function syncPauseLabels() {
 function resumeIfPaused() {
   if (!paused) return;
   paused = false; pendingResume = null;
+  if (typeof clearAutoPause === 'function') clearAutoPause();
   $('btnPause').textContent = '⏸️ إيقاف';
   $('btnPause').classList.remove('paused');
   syncPauseLabels();
@@ -4647,6 +4648,7 @@ function playVerse(si, ai, reciter) {
   return new Promise(resolve => {
     cancelPlayback();
     if (!player) player = new Audio();
+    wirePlayerInterrupt();
     let done = false;
     const fin = st => {
       if (done) return; done = true;
@@ -4666,9 +4668,30 @@ function playVerse(si, ai, reciter) {
   });
 }
 
+/* ☎️ مقاطعة (مكالمة / الخروج من التطبيق / زر الإيقاف في السماعة): إيقاف مؤقت تلقائي حتى لا يشتغل التذكير أثناء المكالمة */
+let selfPauseT = 0, autoPaused = false;
+const micSession = () => running && (quizActive || !!hifzRecite || (mode === 'tasmee' && !!session && (!khatmaActive || micFollow)) || (mode === 'hifz' && !!G));
+function interruptPause(why) {
+  if (!running || paused || !micSession()) return;
+  togglePause();
+  autoPaused = true;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const msg = '⏸ اتوقف التسميع تلقائياً (' + why + ') — دوس «استئناف» لما تخلص';
+  $('netBanner').textContent = msg; $('netBanner').style.display = 'block';
+  $('quizNet').textContent = msg; $('quizNet').style.display = 'block';
+}
+function wirePlayerInterrupt() {
+  if (!player || player.__intr) return;
+  player.__intr = true;
+  player.addEventListener('pause', () => {
+    if (Date.now() - selfPauseT < 600 || player.ended) return;        // إيقاف من التطبيق نفسه أو نهاية الآية
+    if (curResolve) interruptPause('مكالمة أو مقاطعة');
+  });
+}
 function cancelPlayback() {
   if (curResolve) {
     const f = curResolve; curResolve = null;
+    selfPauseT = Date.now();
     try { player && player.pause(); } catch (e) {}
     f('cancelled');
   }
@@ -5083,6 +5106,8 @@ function startRecognition() {
       running = false;
       $('mic').classList.remove('on');
       alert('لم يُسمح باستخدام الميكروفون. فعّل الإذن من إعدادات المتصفح.');
+    } else if (e.error === 'audio-capture') {
+      interruptPause('الميكروفون مشغول — مكالمة؟');          // المكالمة خدت الميكروفون
     } else if (e.error === 'network') {
       if (wantListening()) netState(true);
     } else if (e.error === 'language-not-supported' && recog.processLocally) {
@@ -5106,6 +5131,7 @@ function togglePause() {
   const b = $('btnPause');
   if (paused) {
     try { recog && recog.stop(); } catch (e) {}
+    selfPauseT = Date.now();
     try { player && player.pause(); } catch (e) {}
     cancelTTS();
     b.textContent = '▶️ استئناف';
@@ -5115,6 +5141,8 @@ function togglePause() {
     b.textContent = '⏸️ إيقاف';
     b.classList.remove('paused');
     syncPauseLabels();
+    if (autoPaused) { autoPaused = false; if (!netDown) { $('netBanner').style.display = 'none'; $('quizNet').style.display = 'none'; } }
+    hintShown = false; audioHintDone = false;
     lastActivity = Date.now();
     if (mode === 'hifz') {
       if (hifzRecite) { try { recog.start(); } catch (e) {} return; }
@@ -5159,8 +5187,10 @@ function skipAyah() {
   updateCurrentBox(session); updateHeader();
 }
 
+function clearAutoPause() { if (!autoPaused) return; autoPaused = false; if (!netDown) { $('netBanner').style.display = 'none'; $('quizNet').style.display = 'none'; } }
 function stopRecite() {
   running = false;
+  clearAutoPause(); selfPauseT = Date.now();
   if (hintTimer) { clearInterval(hintTimer); hintTimer = null; }
   cancelPlayback();
   try { recog && recog.stop(); } catch (e) {}
@@ -5192,6 +5222,7 @@ async function requestWakeLock() {
 function releaseWakeLock() { try { wakeLock && wakeLock.release(); wakeLock = null; } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && running) requestWakeLock();
+  if (document.visibilityState === 'hidden') interruptPause('خرجت من التطبيق');
 });
 
 let deferredInstall = null;
