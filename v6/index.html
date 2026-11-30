@@ -375,7 +375,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.17</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.17.1</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -1611,13 +1611,14 @@ function nudgeAuto() {
   if (!isKid() || meAdult() || !CL || running || !$('home').classList.contains('active')) return false;
   const key = 'tasmee_nudge@' + profileId;
   let st = {}; try { st = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
-  if (Date.now() - (st.t || 0) < 60 * 60000) return false;          // مرة في الساعة على الأكثر
+  const today = todayKey(), shownToday = st.d === today ? (st.n || 0) : 0;
+  if (shownToday >= 2 || Date.now() - (st.t || 0) < 4 * 3600000) return false;   // مرتين في اليوم على الأكثر، وبينهم ٤ ساعات
   const behind = k => { const l = lastDayWith(k); return !l || daysSince(l) >= NUDGE_GAP_DAYS; };
   const can = { hifz: !!kidHifzTarget() && behind('h'), rev: Object.keys(MEM).length > 0 && !!dailyCandidate() && behind('r') };
   const order = st.last === 'hifz' ? ['rev', 'hifz'] : ['hifz', 'rev'];   // التبادل: المرة اللي بعدها عن المراجعة
   const kind = order.find(k => can[k]);
   if (!kind) return false;
-  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), last: kind })); } catch (e) {}
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), last: kind, d: today, n: shownToday + 1 })); } catch (e) {}
   showNudge(kind);
   return true;
 }
@@ -1625,19 +1626,20 @@ function showNudge(kind) {
   const n = profileName(), box = $('nudgeBox');
   let icon, t1, t2, say, go;
   if (kind === 'hifz') {
-    const g = kidHifzTarget(), sn = QURAN[g.si].name, prize = +RWC.surahFixed || 5;
+    const g = kidHifzTarget(), sn = QURAN[g.si].name, prize = +RWC.surahFixed || 5, len = QURAN[g.si].verses.length;
+    const where = '<div style="font-size:15px;color:var(--dim);margin-top:4px">' + (g.from > 0 ? 'وصلت للآية ' + arNum(g.from + 1) + ' من ' + arNum(len) + ' — ' : '') + 'المقطع الجاي: الآيات ' + arNum(g.from + 1) + '–' + arNum(g.to + 1) + '</div>';
     icon = '📖'; go = '🎧 ' + gx('يلا أحفظ دلوقتي', 'يلا أحفظ دلوقتي');
     t1 = 'يا ' + n + '، ' + gx('إنت مش بتحفظ', 'إنتِ مش بتحفظي') + ' بانتظام ليه؟';
-    t2 = 'لازم يكون عندك وقت للحفظ،<br>زي ما عندك وقت للعب 🎮<br>' + gx('خلّص', 'خلّصي') + ' سورة <b>' + sn + '</b> و' + gx('خُد', 'خُدي') + ' من بابا <b>' + fmtSar(prize) + ' ريال</b> 💰';
+    t2 = 'لازم يكون عندك وقت للحفظ،<br>زي ما عندك وقت للعب 🎮<br>' + gx('خلّص', 'خلّصي') + ' سورة <b>' + sn + '</b> و' + gx('خُد', 'خُدي') + ' من بابا <b>' + fmtSar(prize) + ' ريال</b> 💰' + where;
     say = 'يا ' + n + '، ' + gx('إنت مش بتحفظ', 'إنتِ مش بتحفظي') + ' بانتظام ليه؟ لازم يكون عندك وقت للحفظ، زي ما عندك وقت للعب. ' +
       gx('خلّص', 'خلّصي') + ' سورة ' + sn + '، و' + gx('خُد', 'خُدي') + ' من بابا ' + ({ 5: 'خمسة ريال', 10: 'عشرة ريال', 3: 'تلاتة ريال' }[prize] || sarSpoken(prize)) + '.';
   } else {
-    const c = dailyCandidate(), sn = QURAN[c.si].name;
+    const c = dailyCandidate(), sn = QURAN[c.si].name, part = c.to < QURAN[c.si].verses.length - 1;
     icon = '🔁'; go = '🔁 يلا أراجع دلوقتي';
     t1 = 'يا ' + n + '، ' + gx('إنت كده هتنسى', 'إنتِ كده هتنسي') + ' السور اللي ' + gx('حفظتها', 'حفظتيها') + '!';
-    t2 = 'المراجعة هي اللي بتثبّت الحفظ 💪<br>' + gx('راجع', 'راجعي') + ' سورة <b>' + sn + '</b> النهارده<br>وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس ⭐';
+    t2 = 'المراجعة هي اللي بتثبّت الحفظ 💪<br>' + gx('راجع', 'راجعي') + ' سورة <b>' + sn + '</b>' + (part ? ' (الآيات ١–' + arNum(c.to + 1) + ')' : '') + ' النهارده<br>' + (c.last ? '<span style="font-size:15px;color:var(--dim)">آخر مراجعة ليها من ' + (daysSince(c.last) === 1 ? 'امبارح' : arNum(daysSince(c.last)) + ' أيام') + '</span><br>' : '') + 'وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس ⭐';
     say = 'يا ' + n + '، ' + gx('إنت كده هتنسى', 'إنتِ كده هتنسي') + ' السور اللي ' + gx('حفظتها', 'حفظتيها') + '. المراجعة هي اللي بتثبّت الحفظ. ' +
-      gx('راجع', 'راجعي') + ' سورة ' + sn + ' النهارده، وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس.';
+      gx('راجع', 'راجعي') + ' سورة ' + sn + (part ? ' من أولها لحد الآية ' + (c.to + 1) : '') + ' النهارده، وكل صفحة ' + gx('تسمّعها', 'تسمّعيها') + ' صح ليها فلوس.';
   }
   box.innerHTML = '<div class="big">' + icon + '</div><div class="t1">' + t1 + '</div><div class="t2">' + t2 + '</div>' +
     '<button class="nGo" id="nudgeGo">' + go + '</button><button class="nLater" id="nudgeLater">بعدين</button>';
