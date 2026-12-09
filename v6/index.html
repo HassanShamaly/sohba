@@ -202,6 +202,48 @@
   #apvBox { position: fixed; left: 16px; right: 16px; top: max(12px, min(22%, 22dvh)); max-height: calc(100dvh - max(12px, min(22%, 22dvh)) - 12px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 85; display: none; background: #14263a; border: 2px solid #7ec8e3; border-radius: 18px; padding: 18px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   #apvBox .quizBtns { position: sticky; bottom: -18px; background: #14263a; padding: 8px 0 18px; margin-bottom: -18px; }
   #apvBox .big { font-size: 40px; } #apvBox .t1 { color: #7ec8e3; font-size: 21px; font-weight: 700; margin-top: 6px; } #apvBox .t2 { font-size: 16px; margin: 8px 0; line-height: 1.8; }
+
+  /* ===== 📖 المصحف: تلاوة واستماع ===== */
+  .mushafCard { background: linear-gradient(135deg, #1f3a2c, #16241d); border: 2px solid #5fd39b; border-radius: 22px; padding: 16px 18px; margin-bottom: 16px; cursor: pointer; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); user-select: none; }
+  .mushafCard:active { transform: scale(.98); }
+  .mushafCard .mt { font-size: 22px; font-weight: 800; color: #8ff0bf; }
+  .mushafCard .md { font-size: 15px; color: var(--text); margin-top: 4px; line-height: 1.7; }
+  #mushaf { flex-direction: column; height: 100dvh; }
+  #mushaf.active { display: flex; }
+  #mushaf header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border); }
+  #mushaf header .ttl { color: var(--gold); font-size: 20px; font-weight: 700; }
+  #mushaf header button { background: var(--card2); color: var(--text); border: none; border-radius: 12px; padding: 9px 14px; font-size: 15px; font-family: inherit; font-weight: 700; }
+  #mxNav { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--card); border-bottom: 1px solid var(--border); }
+  #mxNav select { flex: 1; min-width: 0; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; font-family: inherit; font-size: 15px; }
+  #mxNav button { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 16px; font-family: inherit; }
+  #mxNav #mxPgSel { flex: 0 0 104px; }
+  #mxOpts { display: none; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border); }
+  #mxOpts.open { display: block; }
+  #mxOpts .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 15px; }
+  #mxOpts select { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px; font-family: inherit; font-size: 15px; max-width: 60%; }
+  .mxSeg { display: flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .mxSeg button { background: var(--card2); color: var(--dim); border: none; padding: 8px 12px; font-family: inherit; font-size: 15px; }
+  .mxSeg button.on { background: var(--gold); color: #2b2410; font-weight: 700; }
+  #mxBody { flex: 1; overflow-y: auto; padding: 12px 10px 16px; -webkit-overflow-scrolling: touch; }
+  .mxPage { background: #fbf6e9; color: #1d1a12; border-radius: 14px; padding: 12px 14px 10px; box-shadow: 0 4px 18px rgba(0,0,0,.4); border: 3px double #b8963e; max-width: 720px; margin: 0 auto; }
+  .mxPgHead { display: flex; justify-content: space-between; font-size: 14px; color: #7a6326; border-bottom: 1px solid #d8c48c; padding-bottom: 4px; margin-bottom: 6px; font-weight: 700; }
+  .mxSurahHead { text-align: center; margin: 10px 0 6px; padding: 6px; border: 2px solid #b8963e; border-radius: 10px; background: linear-gradient(90deg, #efe3bf, #fbf6e9, #efe3bf); font-size: 20px; font-weight: 800; color: #5a4300; }
+  .mxBasm { text-align: center; font-size: calc(24px * var(--qs)); margin: 2px 0 6px; }
+  .mxText { font-size: calc(25px * var(--qs)); line-height: 2.15; text-align: justify; text-align-last: center; margin: 0; }
+  .mxV { cursor: pointer; border-radius: 8px; padding: 0 1px; transition: background .2s; }
+  .mxN { color: #9a7a22; font-size: .85em; white-space: nowrap; }
+  .mxV.sel { background: #e8dcb2; }
+  .mxV.now { background: #cfe9d6; color: #0d3b22; }
+  .mxList .mxV { display: block; padding: 6px 8px; margin: 2px 0; border-bottom: 1px dashed #e0d2a6; }
+  .mxPgNum { text-align: center; color: #7a6326; font-size: 14px; margin-top: 6px; }
+  #mxSelBar { display: none; gap: 6px; padding: 8px 10px; background: var(--card); border-top: 1px solid var(--border); }
+  #mxSelBar.open { display: flex; }
+  #mxSelBar button { flex: 1; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; font-family: inherit; font-size: 15px; font-weight: 700; }
+  #mxPlayer { display: flex; align-items: center; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
+  #mxPlayer button { background: var(--card2); color: var(--text); border: none; border-radius: 50%; width: 46px; height: 46px; font-size: 18px; flex: 0 0 46px; }
+  #mxPlayer #mxPlay { background: #5fd39b; color: #0d3b22; width: 56px; height: 56px; flex-basis: 56px; font-size: 22px; }
+  #mxStatus { flex: 1; min-width: 0; font-size: 14px; color: var(--dim); line-height: 1.5; text-align: center; }
+  #mxStatus b { color: var(--text); }
   #nudgeBox { position: fixed; left: 16px; right: 16px; top: max(12px, min(18%, 18dvh)); z-index: 86; display: none; background: linear-gradient(160deg, #2b2410, #14263a); border: 2px solid var(--gold); border-radius: 22px; padding: 20px 18px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.7); }
   #nudgeBox .big { font-size: 54px; line-height: 1.1; } #nudgeBox .t1 { color: var(--gold); font-size: 22px; font-weight: 800; margin-top: 6px; }
   #nudgeBox .t2 { font-size: 18px; line-height: 1.9; margin: 10px 0 14px; } #nudgeBox .t2 b { color: var(--gold); }
@@ -375,7 +417,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.18</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -389,6 +431,11 @@
     <div class="kidCard" id="kidHw" style="display:none"></div>
     <div class="kidCard" id="kidReview"></div>
     <div class="kidCard" id="kidHifz"></div>
+  </div>
+
+  <div class="mushafCard" id="cardMushaf">
+    <div class="mt">📖 المصحف — تلاوة واستماع</div>
+    <div class="md" id="mushafWhere">اقرأ أو استمع لأي سورة بصوت القارئ، بالصفحة كاملة أو آية آية</div>
   </div>
 
   <div id="statsStrip"></div>
@@ -659,6 +706,40 @@
     <button id="btnKhatmaBack">↩ رجوع</button>
   </header>
   <div id="khatmaBody"></div>
+</section>
+
+<!-- ======= 📖 المصحف: تلاوة واستماع ======= -->
+<section id="mushaf" class="screen">
+  <header>
+    <div class="ttl">📖 المصحف</div>
+    <div><button id="mxOptsBtn">⚙️</button> <button id="mxBack">↩ رجوع</button></div>
+  </header>
+  <div id="mxNav">
+    <button id="mxPrev" title="الصفحة السابقة">→</button>
+    <select id="mxSurahSel"></select>
+    <select id="mxPgSel"></select>
+    <button id="mxNext" title="الصفحة التالية">←</button>
+  </div>
+  <div id="mxOpts">
+    <div class="r"><span>العرض</span><span class="mxSeg"><button data-view="page">📄 صفحة كاملة</button><button data-view="list">📜 آية آية</button></span></div>
+    <div class="r"><span>القارئ 🔊</span><select id="mxReciter"></select></div>
+    <div class="r"><span>تكرار كل آية</span><select id="mxRep"><option value="1">مرة واحدة</option><option value="2">مرتين</option><option value="3">٣ مرات</option><option value="5">٥ مرات</option></select></div>
+    <div class="r"><span>سرعة القراءة</span><select id="mxRate"><option value="0.75">أبطأ</option><option value="1">عادية</option><option value="1.25">أسرع</option></select></div>
+    <div class="r"><span>عند آخر السورة</span><select id="mxEnd"><option value="next">يكمّل السورة اللي بعدها</option><option value="stop">يقف</option><option value="loop">يعيد السورة</option></select></div>
+  </div>
+  <div id="mxBody"></div>
+  <div id="mxSelBar">
+    <button id="mxSelPlay">▶ استمع من هنا</button>
+    <button id="mxSelTafsir">📖 الشرح</button>
+    <button id="mxSelMark">🔖 علامة</button>
+  </div>
+  <div id="mxPlayer">
+    <button id="mxStop" title="إيقاف">⏹</button>
+    <button id="mxBackV" title="الآية السابقة">→</button>
+    <button id="mxPlay" title="تشغيل">▶</button>
+    <button id="mxFwdV" title="الآية التالية">←</button>
+    <div id="mxStatus"></div>
+  </div>
 </section>
 
 <!-- ======= لوحة الشرح (عند الطلب) ======= -->
@@ -3369,6 +3450,7 @@ async function init() {
   $('cardTasmee').onclick = () => selectMode('tasmee');
   $('cardHifz').onclick = () => selectMode('hifz');
   $('cardKhatma').onclick = openKhatma;
+  mxInit();
   $('btnKhatmaBack').onclick = () => { renderStatsStrip(); switchScreen('home'); };
   $('cardQuiz').onclick = openQuiz;
   $('btnQuizBack').onclick = closeQuiz;
@@ -4640,6 +4722,209 @@ function hifzRestartPassage() {
   if (hifzRecite) { startHifzRecite(hifzRecite.target); return; }
   hifz.rep = 0;
   hifzJump(hifz.from);
+}
+
+
+/* =============== 📖 المصحف: تلاوة واستماع (متاح للجميع) =============== */
+const JUZ_PAGES = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
+const juzOfPage = p => { let j = 1; for (let i = 0; i < JUZ_PAGES.length; i++) if (p >= JUZ_PAGES[i]) j = i + 1; return j; };
+let PAGES = null;
+function mxPages() {
+  if (PAGES) return PAGES;
+  PAGES = [];
+  for (let si = 0; si < QURAN.length; si++) for (let ai = 0; ai < QURAN[si].verses.length; ai++) {
+    const p = pageOf(si, ai);
+    (PAGES[p] = PAGES[p] || []).push([si, ai]);
+  }
+  return PAGES;
+}
+const MX_KEY = 'tasmee_mushaf';
+const MX = { page: 1, sel: null, cur: null, playing: false, rep: 0, pre: false, a: null, pf: null, o: { view: 'page', reciter: 'Alafasy_64kbps', rep: 1, rate: 1, end: 'next' }, mark: null };
+function mxLoad() {
+  try { const v = JSON.parse(LS.getItem(MX_KEY) || 'null'); if (v) { MX.page = v.page || 1; MX.mark = v.mark || null; Object.assign(MX.o, v.o || {}); } } catch (e) {}
+}
+function mxSave() { try { LS.setItem(MX_KEY, JSON.stringify({ page: MX.page, mark: MX.mark, o: MX.o })); } catch (e) {} }
+function mxWhereText() {
+  mxLoad();
+  const pg = mxPages()[MX.page] || [];
+  if (!pg.length) return '';
+  const si = pg[0][0];
+  return '📍 آخر مرة: سورة ' + QURAN[si].name + ' — صفحة ' + arNum(MX.page) + (MX.mark ? ' · 🔖 ' + QURAN[MX.mark[0]].name + ' ' + arNum(MX.mark[1] + 1) : '');
+}
+function mxRenderHomeCard() { const el = $('mushafWhere'); if (el && QURAN) { const t = mxWhereText(); if (t) el.textContent = t; } }
+function openMushaf(si, ai) {
+  if (!QURAN) return;
+  mxLoad();
+  const ps = mxPages();
+  if (!$('mxSurahSel').options.length) {
+    QURAN.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = arNum(i + 1) + ' — ' + s.name; $('mxSurahSel').appendChild(o); });
+    for (let p = 1; p < ps.length; p++) { const o = document.createElement('option'); o.value = p; o.textContent = 'ص ' + arNum(p); $('mxPgSel').appendChild(o); }
+    $('reciterSel').querySelectorAll('option').forEach(op => { const o = op.cloneNode(true); $('mxReciter').appendChild(o); });
+  }
+  if (si != null) MX.page = pageOf(si, ai || 0);
+  $('mxReciter').value = MX.o.reciter; $('mxRep').value = String(MX.o.rep); $('mxRate').value = String(MX.o.rate); $('mxEnd').value = MX.o.end;
+  if (!$('mxReciter').value) { $('mxReciter').selectedIndex = 0; MX.o.reciter = $('mxReciter').value; }
+  mxRender();
+  switchScreen('mushaf');
+  requestWakeLock();
+}
+function mxRender(scrollTo) {
+  const ps = mxPages();
+  MX.page = Math.max(1, Math.min(ps.length - 1, MX.page));
+  const list = ps[MX.page] || [];
+  const view = MX.o.view;
+  document.querySelectorAll('#mxOpts [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  const first = list[0], last = list[list.length - 1];
+  let h = '<div class="mxPage' + (view === 'list' ? ' mxList' : '') + '"><div class="mxPgHead"><span>سورة ' + QURAN[first[0]].name + (last[0] !== first[0] ? ' – ' + QURAN[last[0]].name : '') + '</span><span>الجزء ' + arNum(juzOfPage(MX.page)) + '</span></div>';
+  let open = false;
+  const close = () => { if (open) { h += view === 'list' ? '</div>' : '</p>'; open = false; } };
+  for (const [si, ai] of list) {
+    if (ai === 0) {
+      close();
+      h += '<div class="mxSurahHead">سورة ' + QURAN[si].name + '</div>';
+      if (si !== 0 && si !== 8) h += '<div class="mxBasm quran">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>';
+    }
+    if (!open) { h += view === 'list' ? '<div class="quran mxText">' : '<p class="quran mxText">'; open = true; }
+    const cls = 'mxV' + (MX.cur && MX.cur[0] === si && MX.cur[1] === ai ? ' now' : '') + (MX.sel && MX.sel[0] === si && MX.sel[1] === ai ? ' sel' : '');
+    h += '<span class="' + cls + '" data-s="' + si + '" data-a="' + ai + '">' + QURAN[si].verses[ai] + ' <span class="mxN">﴿' + arNum(ai + 1) + '﴾</span>' +
+      (MX.mark && MX.mark[0] === si && MX.mark[1] === ai ? '🔖' : '') + '</span> ';
+  }
+  close();
+  h += '<div class="mxPgNum">' + arNum(MX.page) + '</div></div>';
+  $('mxBody').innerHTML = h;
+  $('mxPgSel').value = String(MX.page);
+  $('mxSurahSel').value = String((MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page) ? MX.cur[0] : first[0]);
+  $('mxBody').querySelectorAll('.mxV').forEach(v => v.onclick = () => mxSelect(+v.dataset.s, +v.dataset.a));
+  if (scrollTo) { const el = $('mxBody').querySelector('.mxV.now'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  else $('mxBody').scrollTop = 0;
+  mxStatus();
+  mxSave();
+}
+function mxSelect(si, ai) {
+  MX.sel = MX.sel && MX.sel[0] === si && MX.sel[1] === ai ? null : [si, ai];
+  $('mxBody').querySelectorAll('.mxV').forEach(v => v.classList.toggle('sel', !!MX.sel && +v.dataset.s === MX.sel[0] && +v.dataset.a === MX.sel[1]));
+  $('mxSelBar').classList.toggle('open', !!MX.sel);
+}
+function mxGoPage(p) { MX.page = p; MX.sel = null; $('mxSelBar').classList.remove('open'); mxRender(); }
+function mxStatus() {
+  const c = MX.cur;
+  $('mxPlay').textContent = MX.playing ? '⏸' : '▶';
+  $('mxStatus').innerHTML = c ? '<b>' + QURAN[c[0]].name + ' ' + arNum(c[1] + 1) + '</b>' + (MX.pre ? ' — البسملة' : '') + '<br>' + ($('mxReciter').selectedOptions[0] ? $('mxReciter').selectedOptions[0].textContent.split('(')[0] : '') :
+    'دوس ▶ يبدأ من أول الصفحة، أو اختار آية';
+}
+function mxAudio() {
+  if (MX.a) return MX.a;
+  const a = MX.a = new Audio();
+  a.preload = 'auto';
+  a.addEventListener('ended', mxEnded);
+  a.addEventListener('error', () => { if (!MX.playing) return; MX.playing = false; mxStatus(); $('mxStatus').innerHTML = '⚠️ تعذّر تحميل التلاوة — تأكد من الإنترنت'; });
+  a.addEventListener('pause', () => { if (MX.playing && !a.ended) { MX.playing = false; mxStatus(); } });   // مكالمة أو زر السماعة
+  a.addEventListener('play', () => { if (!MX.playing) { MX.playing = true; mxStatus(); } });
+  return a;
+}
+function mxNextOf(si, ai) {
+  if (ai + 1 < QURAN[si].verses.length) return [si, ai + 1];
+  if (MX.o.end === 'stop') return null;
+  if (MX.o.end === 'loop') return [si, 0];
+  return si + 1 < QURAN.length ? [si + 1, 0] : null;
+}
+function mxPlayAt(si, ai, withBasmala) {
+  const a = mxAudio();
+  MX.cur = [si, ai]; MX.rep = 0;
+  MX.pre = !!withBasmala && ai === 0 && si !== 0 && si !== 8;
+  const p = pageOf(si, ai);
+  if (p !== MX.page) { MX.page = p; mxRender(true); }
+  else {
+    $('mxBody').querySelectorAll('.mxV').forEach(v => v.classList.toggle('now', +v.dataset.s === si && +v.dataset.a === ai));
+    $('mxSurahSel').value = String(si);
+    const el = $('mxBody').querySelector('.mxV.now'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  a.src = MX.pre ? audioURL(0, 0, MX.o.reciter) : audioURL(si, ai, MX.o.reciter);
+  a.playbackRate = +MX.o.rate || 1;
+  MX.playing = true;
+  a.play().catch(() => { MX.playing = false; mxStatus(); });
+  mxStatus();
+  mxMedia();
+  const nx = mxNextOf(si, ai);
+  if (nx) { MX.pf = MX.pf || new Audio(); MX.pf.preload = 'auto'; MX.pf.src = audioURL(nx[0], nx[1], MX.o.reciter); }
+}
+function mxEnded() {
+  if (!MX.playing || !MX.cur) return;
+  const [si, ai] = MX.cur;
+  if (MX.pre) { MX.pre = false; MX.a.src = audioURL(si, ai, MX.o.reciter); MX.a.playbackRate = +MX.o.rate || 1; MX.a.play().catch(() => {}); mxStatus(); return; }
+  if (++MX.rep < (+MX.o.rep || 1)) { MX.a.currentTime = 0; MX.a.play().catch(() => {}); return; }
+  const nx = mxNextOf(si, ai);
+  if (!nx) { mxStop(); $('mxStatus').innerHTML = '✅ ' + 'صدق الله العظيم — خلصت سورة ' + QURAN[si].name; return; }
+  mxPlayAt(nx[0], nx[1], true);
+}
+function mxToggle() {
+  const a = mxAudio();
+  if (MX.playing) { a.pause(); MX.playing = false; mxStatus(); return; }
+  if (MX.cur && a.src && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); MX.playing = true; mxStatus(); return; }
+  const start = MX.sel || (MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page ? MX.cur : null) || (mxPages()[MX.page] || [])[0];
+  if (start) mxPlayAt(start[0], start[1], true);
+}
+function mxStop() {
+  if (MX.a) { try { MX.a.pause(); MX.a.removeAttribute('src'); MX.a.load(); } catch (e) {} }
+  MX.playing = false; MX.pre = false; MX.cur = null;
+  $('mxBody').querySelectorAll('.mxV.now').forEach(v => v.classList.remove('now'));
+  mxStatus();
+  setupMediaSession();
+}
+function mxStep(d) {
+  const c = MX.cur || MX.sel || (mxPages()[MX.page] || [])[0];
+  if (!c) return;
+  let [si, ai] = c;
+  if (d > 0) { const nx = ai + 1 < QURAN[si].verses.length ? [si, ai + 1] : si + 1 < QURAN.length ? [si + 1, 0] : null; if (nx) mxPlayAt(nx[0], nx[1], false); }
+  else { const pv = ai > 0 ? [si, ai - 1] : si > 0 ? [si - 1, QURAN[si - 1].verses.length - 1] : null; if (pv) mxPlayAt(pv[0], pv[1], false); }
+}
+function mxMedia() {
+  try {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession, H = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
+    if (window.MediaMetadata && MX.cur) ms.metadata = new MediaMetadata({ title: 'سورة ' + QURAN[MX.cur[0]].name + ' — الآية ' + arNum(MX.cur[1] + 1), artist: 'صحبة القرآن', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    H('play', () => { if (!MX.playing) mxToggle(); });
+    H('pause', () => { if (MX.playing) mxToggle(); });
+    H('nexttrack', () => mxStep(1));
+    H('previoustrack', () => mxStep(-1));
+    H('stop', mxStop);
+  } catch (e) {}
+}
+function closeMushaf() {
+  mxStop();
+  $('mxSelBar').classList.remove('open'); MX.sel = null;
+  if (!running) releaseWakeLock();
+  mxRenderHomeCard();
+  switchScreen('home');
+}
+function mxInit() {
+  $('cardMushaf').onclick = () => openMushaf();
+  $('mxBack').onclick = closeMushaf;
+  $('mxOptsBtn').onclick = () => $('mxOpts').classList.toggle('open');
+  $('mxNext').onclick = () => mxGoPage(MX.page + 1);
+  $('mxPrev').onclick = () => mxGoPage(MX.page - 1);
+  $('mxPgSel').onchange = () => mxGoPage(+$('mxPgSel').value);
+  $('mxSurahSel').onchange = () => mxGoPage(pageOf(+$('mxSurahSel').value, 0));
+  document.querySelectorAll('#mxOpts [data-view]').forEach(b => b.onclick = () => { MX.o.view = b.dataset.view; mxRender(!!MX.cur); });
+  $('mxReciter').onchange = () => { MX.o.reciter = $('mxReciter').value; mxSave(); if (MX.cur) mxPlayAt(MX.cur[0], MX.cur[1], false); };
+  $('mxRep').onchange = () => { MX.o.rep = +$('mxRep').value; mxSave(); };
+  $('mxRate').onchange = () => { MX.o.rate = +$('mxRate').value; if (MX.a) MX.a.playbackRate = MX.o.rate; mxSave(); };
+  $('mxEnd').onchange = () => { MX.o.end = $('mxEnd').value; mxSave(); };
+  $('mxPlay').onclick = mxToggle;
+  $('mxStop').onclick = mxStop;
+  $('mxFwdV').onclick = () => mxStep(1);
+  $('mxBackV').onclick = () => mxStep(-1);
+  $('mxSelPlay').onclick = () => { const s = MX.sel; mxSelect(s[0], s[1]); mxPlayAt(s[0], s[1], true); };
+  $('mxSelTafsir').onclick = () => { const s = MX.sel; if (!s) return; tfSurah = s[0]; tfIdx = s[1]; $('tafsirModal').style.display = 'flex'; renderTafsir(); };
+  $('mxSelMark').onclick = () => { const s = MX.sel; if (!s) return; MX.mark = MX.mark && MX.mark[0] === s[0] && MX.mark[1] === s[1] ? null : s.slice(); MX.sel = null; $('mxSelBar').classList.remove('open'); mxRender(); };
+  /* سحب الصفحة: يمين = الصفحة التالية (زي المصحف) */
+  let tx = 0, ty = 0;
+  $('mxBody').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  $('mxBody').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) mxGoPage(MX.page + (dx > 0 ? 1 : -1));
+  }, { passive: true });
+  mxRenderHomeCard();
 }
 
 /* =============== تشغيل الصوت =============== */
