@@ -95,6 +95,7 @@
   .verse.read { color: var(--dim); opacity: .75; animation: none; }
   .verse.ctx { font-size: calc(24px * var(--qs)); opacity: .55; cursor: default; }
   .ctxLabel { color: var(--dim); font-size: 13px; text-align: center; margin: 2px 0; }
+  .ctxCue { display: block; margin: 6px auto 8px; background: var(--card2); color: var(--gold); border: 1px solid var(--gold); border-radius: 30px; padding: 8px 18px; font-size: 15px; font-weight: 700; font-family: inherit; }
   #btnMicToggle.off { background: #34302a; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: none;} }
   #currentBox { margin: 14px 0 6px; background: var(--card2); border: 1px dashed var(--border); border-radius: 16px; padding: 14px 16px; }
@@ -422,7 +423,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.1</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -3683,7 +3684,7 @@ function startRecite(si, ai, kh) {
   if (ai > 0) resumeContext(si, ai);
   updateHeader(); renderCurrentBox();
   startRecognition();
-  if (ai > 0) resumeCue(si, ai);
+  if (ai > 0) $('heard').textContent = '▶ نكمّل من الآية ' + arNum(ai + 1) + ' — لو مش فاكرها دوس «🔊 اسمع بدايتها»';
 }
 /* ▶ متابعة من نص السورة: آخر آيتين قبل نقطة البداية (للتذكّر) + بداية الآية بصوت القارئ فوراً — بلا انتظار التذكير ولا تُحسب تلميحاً */
 function resumeContext(si, ai) {
@@ -3698,12 +3699,16 @@ function resumeContext(si, ai) {
     d.innerHTML = QURAN[si].verses[i] + ' <span class="num">﴿' + arNum(i + 1) + '﴾</span>';
     v.appendChild(d);
   }
+  const b = document.createElement('button');
+  b.className = 'ctxCue';
+  b.textContent = '🔊 اسمع بداية الآية ' + arNum(ai + 1);
+  b.onclick = () => { if (!audioHintBusy) resumeCue(si, ai); };   // بالطلب فقط
+  v.appendChild(b);
 }
 async function resumeCue(si, ai) {
   audioHintBusy = true;
   $('heard').textContent = '🔊 نكمّل من الآية ' + arNum(ai + 1) + ' — اسمع بدايتها وكمّل';
   holdRecog();
-  await new Promise(r => setTimeout(r, 400));
   if (running && !paused && curSurah === si) {
     const cut = setTimeout(cancelPlayback, 3800);
     await playVerse(si, ai, settings.reciter);
