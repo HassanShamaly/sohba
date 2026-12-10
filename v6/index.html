@@ -90,6 +90,8 @@
   .verse.pend { color: var(--dim); animation: none; }
   .verse.playing { color: var(--gold); background: var(--card2); }
   .verse.read { color: var(--dim); opacity: .75; animation: none; }
+  .verse.ctx { font-size: calc(24px * var(--qs)); opacity: .55; cursor: default; }
+  .ctxLabel { color: var(--dim); font-size: 13px; text-align: center; margin: 2px 0; }
   #btnMicToggle.off { background: #34302a; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: none;} }
   #currentBox { margin: 14px 0 6px; background: var(--card2); border: 1px dashed var(--border); border-radius: 16px; padding: 14px 16px; }
@@ -417,7 +419,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19.1</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19.2</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -3675,8 +3677,38 @@ function startRecite(si, ai, kh) {
     return;
   }
   if (ai === 0 && !noBasmalah) addBismillah();
+  if (ai > 0) resumeContext(si, ai);
   updateHeader(); renderCurrentBox();
   startRecognition();
+  if (ai > 0) resumeCue(si, ai);
+}
+/* ▶ متابعة من نص السورة: آخر آيتين قبل نقطة البداية (للتذكّر) + بداية الآية بصوت القارئ فوراً — بلا انتظار التذكير ولا تُحسب تلميحاً */
+function resumeContext(si, ai) {
+  const v = $('verses');
+  const lab = document.createElement('div');
+  lab.className = 'ctxLabel';
+  lab.textContent = '↩ آخر ما قبل نقطة البداية';
+  v.appendChild(lab);
+  for (let i = Math.max(0, ai - 2); i < ai; i++) {
+    const d = document.createElement('div');
+    d.className = 'verse quran read ctx';
+    d.innerHTML = QURAN[si].verses[i] + ' <span class="num">﴿' + arNum(i + 1) + '﴾</span>';
+    v.appendChild(d);
+  }
+}
+async function resumeCue(si, ai) {
+  audioHintBusy = true;
+  $('heard').textContent = '🔊 نكمّل من الآية ' + arNum(ai + 1) + ' — اسمع بدايتها وكمّل';
+  holdRecog();
+  await new Promise(r => setTimeout(r, 400));
+  if (running && !paused && curSurah === si) {
+    const cut = setTimeout(cancelPlayback, 3800);
+    await playVerse(si, ai, settings.reciter);
+    clearTimeout(cut);
+  }
+  audioHintBusy = false;
+  lastActivity = Date.now();
+  if (running && !paused && !tapBusy && !listenBusy) releaseRecog();
 }
 
 /* ===== عرض الختمة: السورة كاملة كصفحة مصحف ===== */
