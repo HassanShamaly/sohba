@@ -417,7 +417,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19.1</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -4739,7 +4739,7 @@ function mxPages() {
   return PAGES;
 }
 const MX_KEY = 'tasmee_mushaf';
-const MX = { page: 1, sel: null, cur: null, playing: false, rep: 0, pre: false, a: null, pf: null, o: { view: 'page', reciter: 'Alafasy_64kbps', rep: 1, rate: 1, end: 'next' }, mark: null };
+const MX = { page: 1, sel: null, start: null, cur: null, playing: false, rep: 0, pre: false, a: null, pf: null, o: { view: 'page', reciter: 'Alafasy_64kbps', rep: 1, rate: 1, end: 'next' }, mark: null };
 function mxLoad() {
   try { const v = JSON.parse(LS.getItem(MX_KEY) || 'null'); if (v) { MX.page = v.page || 1; MX.mark = v.mark || null; Object.assign(MX.o, v.o || {}); } } catch (e) {}
 }
@@ -4781,7 +4781,7 @@ function mxRender(scrollTo) {
   for (const [si, ai] of list) {
     if (ai === 0) {
       close();
-      h += '<div class="mxSurahHead">سورة ' + QURAN[si].name + '</div>';
+      h += '<div class="mxSurahHead" data-h="' + si + '">سورة ' + QURAN[si].name + '</div>';
       if (si !== 0 && si !== 8) h += '<div class="mxBasm quran">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>';
     }
     if (!open) { h += view === 'list' ? '<div class="quran mxText">' : '<p class="quran mxText">'; open = true; }
@@ -4793,9 +4793,14 @@ function mxRender(scrollTo) {
   h += '<div class="mxPgNum">' + arNum(MX.page) + '</div></div>';
   $('mxBody').innerHTML = h;
   $('mxPgSel').value = String(MX.page);
-  $('mxSurahSel').value = String((MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page) ? MX.cur[0] : first[0]);
+  $('mxSurahSel').value = String((MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page) ? MX.cur[0] : (MX.start && pageOf(MX.start[0], 0) === MX.page) ? MX.start[0] : first[0]);
   $('mxBody').querySelectorAll('.mxV').forEach(v => v.onclick = () => mxSelect(+v.dataset.s, +v.dataset.a));
   if (scrollTo) { const el = $('mxBody').querySelector('.mxV.now'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  else if (MX.start && MX.start[1] === 0 && pageOf(MX.start[0], 0) === MX.page) {
+    const tgt = $('mxBody').querySelector('.mxSurahHead[data-h="' + MX.start[0] + '"]');   // عنوان السورة
+    $('mxBody').scrollTop = 0;
+    if (tgt && MX.start[0] !== list[0][0]) tgt.scrollIntoView({ block: 'start' });
+  }
   else $('mxBody').scrollTop = 0;
   mxStatus();
   mxSave();
@@ -4805,12 +4810,22 @@ function mxSelect(si, ai) {
   $('mxBody').querySelectorAll('.mxV').forEach(v => v.classList.toggle('sel', !!MX.sel && +v.dataset.s === MX.sel[0] && +v.dataset.a === MX.sel[1]));
   $('mxSelBar').classList.toggle('open', !!MX.sel);
 }
-function mxGoPage(p) { MX.page = p; MX.sel = null; $('mxSelBar').classList.remove('open'); mxRender(); }
+function mxGoPage(p) { MX.page = p; MX.sel = null; MX.start = null; $('mxSelBar').classList.remove('open'); mxRender(); }
+/* اختيار سورة: العرض والتشغيل من أول آية فيها (إلا لو اخترت آية تانية) */
+function mxGoSurah(si) {
+  const wasPlaying = MX.playing;
+  if (!wasPlaying && MX.cur) mxStop();
+  MX.sel = null; $('mxSelBar').classList.remove('open');
+  MX.start = [si, 0];
+  MX.page = pageOf(si, 0);
+  mxRender();
+  if (wasPlaying) mxPlayAt(si, 0, true);
+}
 function mxStatus() {
   const c = MX.cur;
   $('mxPlay').textContent = MX.playing ? '⏸' : '▶';
   $('mxStatus').innerHTML = c ? '<b>' + QURAN[c[0]].name + ' ' + arNum(c[1] + 1) + '</b>' + (MX.pre ? ' — البسملة' : '') + '<br>' + ($('mxReciter').selectedOptions[0] ? $('mxReciter').selectedOptions[0].textContent.split('(')[0] : '') :
-    'دوس ▶ يبدأ من أول الصفحة، أو اختار آية';
+    (MX.start && pageOf(MX.start[0], 0) === MX.page ? 'دوس ▶ يبدأ من أول سورة ' + QURAN[MX.start[0]].name : 'دوس ▶ يبدأ من أول الصفحة، أو اختار آية');
 }
 function mxAudio() {
   if (MX.a) return MX.a;
@@ -4861,7 +4876,7 @@ function mxToggle() {
   const a = mxAudio();
   if (MX.playing) { a.pause(); MX.playing = false; mxStatus(); return; }
   if (MX.cur && a.src && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); MX.playing = true; mxStatus(); return; }
-  const start = MX.sel || (MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page ? MX.cur : null) || (mxPages()[MX.page] || [])[0];
+  const start = MX.sel || (MX.start && pageOf(MX.start[0], MX.start[1]) === MX.page ? MX.start : null) || (MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page ? MX.cur : null) || (mxPages()[MX.page] || [])[0];
   if (start) mxPlayAt(start[0], start[1], true);
 }
 function mxStop() {
@@ -4904,7 +4919,7 @@ function mxInit() {
   $('mxNext').onclick = () => mxGoPage(MX.page + 1);
   $('mxPrev').onclick = () => mxGoPage(MX.page - 1);
   $('mxPgSel').onchange = () => mxGoPage(+$('mxPgSel').value);
-  $('mxSurahSel').onchange = () => mxGoPage(pageOf(+$('mxSurahSel').value, 0));
+  $('mxSurahSel').onchange = () => mxGoSurah(+$('mxSurahSel').value);
   document.querySelectorAll('#mxOpts [data-view]').forEach(b => b.onclick = () => { MX.o.view = b.dataset.view; mxRender(!!MX.cur); });
   $('mxReciter').onchange = () => { MX.o.reciter = $('mxReciter').value; mxSave(); if (MX.cur) mxPlayAt(MX.cur[0], MX.cur[1], false); };
   $('mxRep').onchange = () => { MX.o.rep = +$('mxRep').value; mxSave(); };
