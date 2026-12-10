@@ -95,7 +95,6 @@
   .verse.read { color: var(--dim); opacity: .75; animation: none; }
   .verse.ctx { font-size: calc(24px * var(--qs)); opacity: .55; cursor: default; }
   .ctxLabel { color: var(--dim); font-size: 13px; text-align: center; margin: 2px 0; }
-  .ctxCue { display: block; margin: 6px auto 8px; background: var(--card2); color: var(--gold); border: 1px solid var(--gold); border-radius: 30px; padding: 8px 18px; font-size: 15px; font-weight: 700; font-family: inherit; }
   #btnMicToggle.off { background: #34302a; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: none;} }
   #currentBox { margin: 14px 0 6px; background: var(--card2); border: 1px dashed var(--border); border-radius: 16px; padding: 14px 16px; }
@@ -423,7 +422,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.1</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.2</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -3684,7 +3683,7 @@ function startRecite(si, ai, kh) {
   if (ai > 0) resumeContext(si, ai);
   updateHeader(); renderCurrentBox();
   startRecognition();
-  if (ai > 0) $('heard').textContent = '▶ نكمّل من الآية ' + arNum(ai + 1) + ' — لو مش فاكرها دوس «🔊 اسمع بدايتها»';
+  if (ai > 0) resumeCue(si, ai);
 }
 /* ▶ متابعة من نص السورة: آخر آيتين قبل نقطة البداية (للتذكّر) + بداية الآية بصوت القارئ فوراً — بلا انتظار التذكير ولا تُحسب تلميحاً */
 function resumeContext(si, ai) {
@@ -3699,16 +3698,12 @@ function resumeContext(si, ai) {
     d.innerHTML = QURAN[si].verses[i] + ' <span class="num">﴿' + arNum(i + 1) + '﴾</span>';
     v.appendChild(d);
   }
-  const b = document.createElement('button');
-  b.className = 'ctxCue';
-  b.textContent = '🔊 اسمع بداية الآية ' + arNum(ai + 1);
-  b.onclick = () => { if (!audioHintBusy) resumeCue(si, ai); };   // بالطلب فقط
-  v.appendChild(b);
 }
 async function resumeCue(si, ai) {
   audioHintBusy = true;
   $('heard').textContent = '🔊 نكمّل من الآية ' + arNum(ai + 1) + ' — اسمع بدايتها وكمّل';
   holdRecog();
+  await new Promise(r => setTimeout(r, 400));
   if (running && !paused && curSurah === si) {
     const cut = setTimeout(cancelPlayback, 3800);
     await playVerse(si, ai, settings.reciter);
@@ -4779,7 +4774,7 @@ function mxPages() {
   return PAGES;
 }
 const MX_KEY = 'tasmee_mushaf';
-const MX = { page: 1, sel: null, start: null, cur: null, playing: false, rep: 0, pre: false, a: null, pf: null, o: { view: 'page', reciter: 'Alafasy_64kbps', rep: 1, rate: 1, end: 'next' }, mark: null };
+const MX = { page: 1, sel: null, start: null, cur: null, playing: false, want: false, rep: 0, pre: false, a: null, pf: null, o: { view: 'page', reciter: 'Alafasy_64kbps', rep: 1, rate: 1, end: 'next' }, mark: null };
 function mxLoad() {
   try { const v = JSON.parse(LS.getItem(MX_KEY) || 'null'); if (v) { MX.page = v.page || 1; MX.mark = v.mark || null; Object.assign(MX.o, v.o || {}); } } catch (e) {}
 }
@@ -4873,8 +4868,11 @@ function mxAudio() {
   a.preload = 'auto';
   a.addEventListener('ended', mxEnded);
   a.addEventListener('error', () => { if (!MX.playing) return; MX.playing = false; mxStatus(); $('mxStatus').innerHTML = '⚠️ تعذّر تحميل التلاوة — تأكد من الإنترنت'; });
-  a.addEventListener('pause', () => { if (MX.playing && !a.ended) { MX.playing = false; mxStatus(); } });   // مكالمة أو زر السماعة
-  a.addEventListener('play', () => { if (!MX.playing) { MX.playing = true; mxStatus(); } });
+  a.addEventListener('pause', () => { if (MX.playing && !a.ended) { MX.playing = false; MX.want = false; mxStatus(); } });   // مكالمة أو زر السماعة
+  a.addEventListener('play', () => {
+    if (!MX.want) { try { a.pause(); } catch (e) {} return; }   // الجوال حاول يكمّل لوحده (بعد مكالمة/سماعة) — لا تشغيل إلا بطلبك
+    if (!MX.playing) { MX.playing = true; mxStatus(); }
+  });
   return a;
 }
 function mxNextOf(si, ai) {
@@ -4896,8 +4894,8 @@ function mxPlayAt(si, ai, withBasmala) {
   }
   a.src = MX.pre ? audioURL(0, 0, MX.o.reciter) : audioURL(si, ai, MX.o.reciter);
   a.playbackRate = +MX.o.rate || 1;
-  MX.playing = true;
-  a.play().catch(() => { MX.playing = false; mxStatus(); });
+  MX.playing = true; MX.want = true;
+  a.play().catch(() => { MX.playing = false; MX.want = false; mxStatus(); });
   mxStatus();
   mxMedia();
   const nx = mxNextOf(si, ai);
@@ -4914,12 +4912,13 @@ function mxEnded() {
 }
 function mxToggle() {
   const a = mxAudio();
-  if (MX.playing) { a.pause(); MX.playing = false; mxStatus(); return; }
-  if (MX.cur && a.src && !a.ended && a.currentTime > 0) { a.play().catch(() => {}); MX.playing = true; mxStatus(); return; }
+  if (MX.playing) { MX.want = false; a.pause(); MX.playing = false; mxStatus(); return; }
+  if (MX.cur && a.src && !a.ended && a.currentTime > 0) { MX.want = true; a.play().catch(() => {}); MX.playing = true; mxStatus(); return; }
   const start = MX.sel || (MX.start && pageOf(MX.start[0], MX.start[1]) === MX.page ? MX.start : null) || (MX.cur && pageOf(MX.cur[0], MX.cur[1]) === MX.page ? MX.cur : null) || (mxPages()[MX.page] || [])[0];
   if (start) mxPlayAt(start[0], start[1], true);
 }
 function mxStop() {
+  MX.want = false;
   if (MX.a) { try { MX.a.pause(); MX.a.removeAttribute('src'); MX.a.load(); } catch (e) {} }
   MX.playing = false; MX.pre = false; MX.cur = null;
   $('mxBody').querySelectorAll('.mxV.now').forEach(v => v.classList.remove('now'));
@@ -4927,21 +4926,29 @@ function mxStop() {
   setupMediaSession();
 }
 function mxStep(d) {
-  const c = MX.cur || MX.sel || (mxPages()[MX.page] || [])[0];
+  const c = (MX.playing ? MX.cur : null) || MX.sel || MX.cur || MX.start || (mxPages()[MX.page] || [])[0];
   if (!c) return;
-  let [si, ai] = c;
-  if (d > 0) { const nx = ai + 1 < QURAN[si].verses.length ? [si, ai + 1] : si + 1 < QURAN.length ? [si + 1, 0] : null; if (nx) mxPlayAt(nx[0], nx[1], false); }
-  else { const pv = ai > 0 ? [si, ai - 1] : si > 0 ? [si - 1, QURAN[si - 1].verses.length - 1] : null; if (pv) mxPlayAt(pv[0], pv[1], false); }
+  const [si, ai] = c;
+  const t = d > 0 ? (ai + 1 < QURAN[si].verses.length ? [si, ai + 1] : si + 1 < QURAN.length ? [si + 1, 0] : null)
+                  : (ai > 0 ? [si, ai - 1] : si > 0 ? [si - 1, QURAN[si - 1].verses.length - 1] : null);
+  if (!t) return;
+  if (MX.playing) { mxPlayAt(t[0], t[1], false); return; }
+  /* التلاوة واقفة: الأسهم تنقل التحديد بس — من غير تشغيل */
+  if (MX.cur) mxStop();
+  if (pageOf(t[0], t[1]) !== MX.page) { MX.page = pageOf(t[0], t[1]); MX.start = null; mxRender(); }
+  MX.sel = null; mxSelect(t[0], t[1]);
+  const el = $('mxBody').querySelector('.mxV.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 function mxMedia() {
   try {
     if (!('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession, H = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
     if (window.MediaMetadata && MX.cur) ms.metadata = new MediaMetadata({ title: 'سورة ' + QURAN[MX.cur[0]].name + ' — الآية ' + arNum(MX.cur[1] + 1), artist: 'صحبة القرآن', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
-    H('play', () => { if (!MX.playing) mxToggle(); });
+    const on = () => $('mushaf').classList.contains('active');
+    H('play', () => { if (on() && !MX.playing && MX.cur) mxToggle(); });
     H('pause', () => { if (MX.playing) mxToggle(); });
-    H('nexttrack', () => mxStep(1));
-    H('previoustrack', () => mxStep(-1));
+    H('nexttrack', () => { if (on() && MX.playing) mxStep(1); });
+    H('previoustrack', () => { if (on() && MX.playing) mxStep(-1); });
     H('stop', mxStop);
   } catch (e) {}
 }
@@ -4961,7 +4968,7 @@ function mxInit() {
   $('mxPgSel').onchange = () => mxGoPage(+$('mxPgSel').value);
   $('mxSurahSel').onchange = () => mxGoSurah(+$('mxSurahSel').value);
   document.querySelectorAll('#mxOpts [data-view]').forEach(b => b.onclick = () => { MX.o.view = b.dataset.view; mxRender(!!MX.cur); });
-  $('mxReciter').onchange = () => { MX.o.reciter = $('mxReciter').value; mxSave(); if (MX.cur) mxPlayAt(MX.cur[0], MX.cur[1], false); };
+  $('mxReciter').onchange = () => { MX.o.reciter = $('mxReciter').value; mxSave(); if (MX.cur && MX.playing) mxPlayAt(MX.cur[0], MX.cur[1], false); };
   $('mxRep').onchange = () => { MX.o.rep = +$('mxRep').value; mxSave(); };
   $('mxRate').onchange = () => { MX.o.rate = +$('mxRate').value; if (MX.a) MX.a.playbackRate = MX.o.rate; mxSave(); };
   $('mxEnd').onchange = () => { MX.o.end = $('mxEnd').value; mxSave(); };
