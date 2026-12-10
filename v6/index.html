@@ -83,6 +83,9 @@
 
   #verses { flex: 1; overflow-y: auto; padding: 18px 18px 8px; scroll-behavior: smooth; }
   .bismillah { text-align: center; color: var(--gold); font-size: 26px; margin: 10px 0 16px; }
+  .repeatCard { text-align: center; margin: 14px 0 4px; padding: 12px; border: 1px dashed var(--gold); border-radius: 16px; background: rgba(232,194,91,.07); }
+  .repeatCard .rt { color: var(--green); font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+  .repeatCard button { background: var(--gold); color: #2b2410; border: none; border-radius: 30px; padding: 11px 22px; font-size: 17px; font-weight: 800; font-family: inherit; }
   .surahHead { text-align: center; color: var(--gold); font-size: 24px; font-weight: 700; margin: 22px 0 6px; border-top: 1px solid var(--border); padding-top: 18px; }
   .verse { font-size: calc(30px * var(--qs)); line-height: 2.1; text-align: justify; color: var(--text); animation: fadeIn .5s; cursor: pointer; border-radius: 12px; padding: 2px 6px; }
   .verse .num { color: var(--gold); font-size: 24px; }
@@ -419,7 +422,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.19.2</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -5421,6 +5424,7 @@ function finishReview() {
   const box = $('currentBox');
   if (box) box.remove();
   setBanner('✅ أتممت مراجعة المقطع — تقبل الله', 'link');
+  if (startAyah === 0 && reviewTo >= QURAN[curSurah].verses.length - 1) $('verses').appendChild(repeatCard(curSurah));
   chime(true);
   scrollDown();
   if (isKid()) {
@@ -5434,6 +5438,25 @@ function finishReview() {
   }
 }
 
+/* 🔁 بعد ما تخلص السورة: زرار يعيد تسميعها كاملة من أولها مرة كمان (مراجعة — لا يغيّر موضعك) */
+function repeatCard(si) {
+  const d = document.createElement('div');
+  d.className = 'repeatCard';
+  d.innerHTML = '<div class="rt">✅ ' + gx('خلّصت', 'خلّصتِ') + ' سورة ' + QURAN[si].name + '</div><button>🔁 ' + gx('سمّعها', 'سمّعيها') + ' تاني من الأول</button>';
+  d.querySelector('button').onclick = () => repeatSurah(si);
+  return d;
+}
+function repeatSurah(si) {
+  running = false;
+  if (hintTimer) { clearInterval(hintTimer); hintTimer = null; }
+  cancelPlayback(); cancelTTS(); hideHint();
+  try { recog && recog.abort(); } catch (e) {}
+  mode = prevMode = 'tasmee';
+  khatmaActive = false;
+  $('surahSel').value = si; fillAyahs();
+  $('ayahSel').value = 0; $('ayahToSel').value = QURAN[si].verses.length - 1;
+  startRecite(si, 0);
+}
 function nextSurah() {
   if (settings.sound) chime(true);
   if (curSurah + 1 >= QURAN.length) {
@@ -5443,6 +5466,7 @@ function nextSurah() {
     d.style.cssText = 'text-align:center;color:var(--green);font-size:24px;font-weight:700;padding:20px;';
     d.textContent = 'ختمت المصحف، تقبل الله 🌙';
     $('verses').appendChild(d);
+    $('verses').appendChild(repeatCard(curSurah));
     return;
   }
   curSurah++;
@@ -5460,6 +5484,7 @@ function nextSurah() {
   h.className = 'surahHead';
   h.textContent = 'سورة ' + QURAN[curSurah].name;
   const box = $('currentBox');
+  $('verses').insertBefore(repeatCard(curSurah - 1), box);
   $('verses').insertBefore(h, box);
   if (!noBasmalah) {
     const b = document.createElement('div');
