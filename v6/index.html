@@ -71,6 +71,8 @@
   #surahTitle { color: var(--gold); font-size: 16px; font-weight: 700; }
   #ayahCounter { color: var(--dim); font-size: 13px; }
   #mic { width: 16px; height: 16px; border-radius: 50%; background: var(--red); transition: background .3s; flex-shrink: 0; }
+  #micBox { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #micWhy { font-size: 12px; color: #f0b9b9; white-space: nowrap; }
   #mic.on { background: var(--green); animation: pulse 1.6s infinite; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(76,175,125,.55);} 50% { box-shadow: 0 0 0 12px rgba(76,175,125,0);} }
 
@@ -422,7 +424,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.2</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.3</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -605,7 +607,7 @@
   <header>
     <div id="surahTitle"></div>
     <div id="ayahCounter"></div>
-    <div id="mic"></div>
+    <div id="micBox"><span id="micWhy"></span><div id="mic"></div></div>
   </header>
 
   <div id="netBanner"></div>
@@ -3657,7 +3659,7 @@ function startRecite(si, ai, kh) {
   requestWakeLock();
   lastActivity = Date.now(); hintShown = false;
   if (hintTimer) clearInterval(hintTimer);
-  hintTimer = setInterval(checkHint, 500);
+  hintTimer = setInterval(() => { checkHint(); recogWatch(); micWhyUpdate(); }, 500);
 
   if (mode === 'hifz') { reviewTo = -1; startHifz(si, ai); updateHifzPad(); return; }
 
@@ -4973,6 +4975,7 @@ function mxInit() {
   $('mxRate').onchange = () => { MX.o.rate = +$('mxRate').value; if (MX.a) MX.a.playbackRate = MX.o.rate; mxSave(); };
   $('mxEnd').onchange = () => { MX.o.end = $('mxEnd').value; mxSave(); };
   $('mxPlay').onclick = mxToggle;
+  $('micBox').onclick = () => { if (running && paused) { togglePause(); return; } if (running && !recogLive) { lastRecogRebuild = Date.now(); micRestart(); } };
   $('mxStop').onclick = mxStop;
   $('mxFwdV').onclick = () => mxStep(1);
   $('mxBackV').onclick = () => mxStep(-1);
@@ -5043,10 +5046,29 @@ function wantListening() {
 }
 /* إن توقف التعرف بصمت (ولم يُعد تشغيله) — أعد تشغيله */
 function recogWatch() {
-  if (!wantListening() || recogLive) return;
+  if (!wantListening() || recogLive) { if (recogLive) micDeadSince = 0; return; }
+  if (!micDeadSince) micDeadSince = Date.now();
   if (Date.now() - lastRecogTry < 2500) return;
   lastRecogTry = Date.now();
+  /* بعد ٦ ثواني من غير ما الميكروفون يشتغل: اعمل نسخة جديدة من التعرف (المتصفح أحياناً يعلق بعد البلوتوث أو تشغيل صوت) */
+  if (Date.now() - micDeadSince > 6000 && Date.now() - lastRecogRebuild > 6000) { lastRecogRebuild = Date.now(); micRestart(); return; }
   try { recog.start(); } catch (e) {}
+}
+let micDeadSince = 0, lastRecogRebuild = 0, lastRecogErr = '', audioCapErrs = [];
+function micRestart() {
+  try { recog && (recog.onend = null, recog.onerror = null, recog.abort()); } catch (e) {}
+  recogLive = false;
+  if (running && !paused) startRecognition();
+}
+/* سبب الميكروفون الأحمر — يظهر جنبه، والضغط عليه يعيد تشغيله */
+function micWhyUpdate() {
+  const el = $('micWhy'); if (!el) return;
+  let t = '';
+  if (running && paused) t = '⏸ متوقف';
+  else if (wantListening() && !recogLive && micDeadSince && Date.now() - micDeadSince > 3000) {
+    t = !navigator.onLine || netDown ? '📶 مفيش إنترنت' : lastRecogErr === 'audio-capture' ? '🎙 الميكروفون مشغول' : '🔄 دوس هنا';
+  }
+  el.textContent = t;
 }
 function tone(freq, dur) {
   try {
@@ -5519,7 +5541,7 @@ function startRecognition() {
   recog.maxAlternatives = 1;
   if (settings.localRecog && localRecogStatus === 'available') { try { recog.processLocally = true; } catch (e) {} }
 
-  recog.onstart = () => { recogLive = true; $('mic').classList.add('on'); $('quizMic').classList.add('on'); };
+  recog.onstart = () => { recogLive = true; micDeadSince = 0; lastRecogErr = ''; $('mic').classList.add('on'); $('quizMic').classList.add('on'); };
   recog.onresult = e => {
     if (netDown) netState(false);
     if (!quizActive && ((mode !== 'tasmee' && !hifzRecite) || tapBusy || listenBusy || audioHintBusy)) return;
@@ -5557,12 +5579,16 @@ function startRecognition() {
     }
   };
   recog.onerror = e => {
+    lastRecogErr = e.error || '';
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       running = false;
       $('mic').classList.remove('on');
       alert('لم يُسمح باستخدام الميكروفون. فعّل الإذن من إعدادات المتصفح.');
     } else if (e.error === 'audio-capture') {
-      interruptPause('الميكروفون مشغول — مكالمة؟');          // المكالمة خدت الميكروفون
+      const now = Date.now();
+      audioCapErrs = audioCapErrs.filter(t => now - t < 20000); audioCapErrs.push(now);
+      if (audioCapErrs.length >= 4) { audioCapErrs = []; interruptPause('الميكروفون مشغول — مكالمة؟'); }   // مستمر = مكالمة
+      /* غير كده: خطأ عابر (البلوتوث بيبدّل الميكروفون) — onend هيعيد المحاولة */
     } else if (e.error === 'network') {
       if (wantListening()) netState(true);
     } else if (e.error === 'language-not-supported' && recog.processLocally) {
@@ -5574,7 +5600,7 @@ function startRecognition() {
   recog.onend = () => {
     recogLive = false;
     $('mic').classList.remove('on'); $('quizMic').classList.remove('on');
-    if (running && !paused && !recogHold && (mode === 'tasmee' || hifzRecite || quizActive)) setTimeout(() => { try { recog.start(); } catch (e) {} }, 250);
+    if (running && !paused && !recogHold && (mode === 'tasmee' || hifzRecite || quizActive)) setTimeout(() => { try { recog.start(); } catch (e) { lastRecogTry = 0; } }, 250);
   };
   try { recog.start(); } catch (e) {}
 }
