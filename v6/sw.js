@@ -5,6 +5,7 @@ const AUDIO_CACHE = 'tasmee-audio';          // دائم عبر الإصدارا
 const ASSETS = ['./', './index.html', './matcher.js', './quran.json', './manifest.json',
                 './icons/icon-192.png', './icons/icon-512.png'];
 const AUDIO_HOST = 'everyayah.com';
+const AUDIO_MAX = 800;                       // حد الآيات المحفوظة: المتصفح يحتسب كل ملف خارجي ~٨ ميجا من الحصة
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -22,8 +23,13 @@ async function audioResponse(req) {
   if (hit) return hit;
   /* طلب كامل بلا Range حتى لا يُخزَّن مقطع جزئي */
   const res = await fetch(url, { mode: 'no-cors', credentials: 'omit' });
-  if (res.type === 'opaque' || res.ok) cache.put(url, res.clone()).catch(() => {});
+  if (res.type === 'opaque' || res.ok) cache.put(url, res.clone()).then(() => trimAudio(cache)).catch(() => {});
   return res;
+}
+/* الأقدم يخرج أولاً عند تجاوز الحد */
+async function trimAudio(cache) {
+  const keys = await cache.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - AUDIO_MAX))) await cache.delete(k);
 }
 
 async function networkFirst(req) {
