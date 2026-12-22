@@ -424,7 +424,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.21</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.21.1</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -1911,6 +1911,12 @@ function openRewards() {
 
 /* ---------- رمز بابا ---------- */
 async function sha256hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+/* الرمز نفسه سواء اتكتب بأرقام عربية (١٢٣) من الجوال أو إنجليزية (123) من الكمبيوتر */
+function pinForms(x) {
+  const AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹', t = x.trim();
+  const en = t.replace(/[٠-٩]/g, d => AR.indexOf(d)).replace(/[۰-۹]/g, d => FA.indexOf(d));
+  return [...new Set([x, t, en, en.replace(/[0-9]/g, d => AR[d]), en.replace(/[0-9]/g, d => FA[d])])];
+}
 async function askPin(why) {
   let h = null; try { h = localStorage.getItem(PIN_KEY); } catch (e) {}
   if (!h) {
@@ -1921,10 +1927,10 @@ async function askPin(why) {
     try { localStorage.setItem(PIN_KEY, await sha256hex(a)); } catch (e) {}
     return true;
   }
-  const x = prompt('رمز بابا — ' + why);
+  const x = prompt('رمز بابا (رمز التطبيق اللي على جوالك، مش رمز الويندوز أو قفل الجهاز) — ' + why);
   if (x === null) return false;
-  if (await sha256hex(x) === h) return true;
-  alert('الرمز غير صحيح');
+  for (const f of pinForms(x)) if (await sha256hex(f) === h) return true;
+  alert('الرمز غير صحيح.\nالمطلوب رمز بابا اللي اخترته في التطبيق — مش رمز الويندوز أو قفل الجهاز.');
   return false;
 }
 /* ---------- 👆 بصمة بابا (WebAuthn على نفس الجهاز) — للدخول والموافقات؛ الرمز للأمور المالية فقط ---------- */
@@ -1935,7 +1941,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const ub64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
 async function bioEnroll() {
   if (!bioAvail()) { alert('هذا الجهاز/المتصفح لا يدعم البصمة داخل التطبيق'); return false; }
-  if (!(await askPin('تفعيل بصمة بابا على هذا الجوال'))) return false;
+  if (!(await askPin('تفعيل البصمة على هذا الجهاز'))) return false;
   try {
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
