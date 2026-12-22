@@ -424,7 +424,7 @@
 <!-- ======= الشاشة الرئيسية: الأوضاع فقط ======= -->
 <section id="home" class="screen active">
   <h1>صحبة القرآن</h1>
-  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.20.3</b></div>
+  <div class="sub">تسميعٌ وتحفيظ وختمة بالصوت — بلا لمس للشاشة <b style="color:var(--gold)">v8.21</b></div>
 
   <div id="profileBar"><button id="btnProfile">👤</button></div>
   <div id="profilePanel"></div>
@@ -1352,7 +1352,7 @@ function renderKidCards() {
   renderPlanCard();
   renderHwCard(gate);
   const todayPts = W && W.day && W.day.d === t ? W.day.pts : 0;
-  const doneToday = todayPts >= RWC.dayMin;
+  const doneToday = todayPts >= RWC.dayMin || (cloudKid() && Object.keys(KDAY.r || {}).length > 0);
   /* 🔁 مراجعة اليوم */
   const c = Object.keys(MEM).length ? dailyCandidate() : null;
   const r = $('kidReview');
@@ -1417,6 +1417,9 @@ function kidSubs(set, id) {
   if (Array.isArray(set.subs) && set.subs.length) return set.subs;
   return id === 'k3' ? HW_DEF_SUBS.m1 : (id === 'k1' || id === 'k2') ? HW_DEF_SUBS.p3 : [];
 }
+const HW_LATE_DAYS = 3;          // بابا يقدر يعتمد واجب لحد ٣ أيام فاتوا
+const dayBack = n => dateKey(new Date(new Date(todayKey() + 'T12:00:00').getTime() - n * 86400000));
+const dayLabel = d => d === todayKey() ? 'النهارده' : d === dayBack(1) ? 'امبارح' : 'يوم ' + arNum(+d.slice(8, 10)) + '/' + arNum(+d.slice(5, 7));
 function hwDayNeeded(kd, day) {
   const set = kidSetOf(kd);
   if (set.hwGate === 0 || set.hwGate === false) return false;
@@ -1802,6 +1805,18 @@ function rankAuto() {
   try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
   openRank(false);
 }
+/* أقصى ريال يقدر الطفل يكسبه من مراجعة النهارده (بلا حد = Infinity) */
+function revTodayMax() {
+  if (!cloudKid()) return { max: Infinity };
+  const set = kidSetOf(KD), mr = set.maxRev == null ? 1 : +set.maxRev;
+  if (mr === 0) return { max: Infinity };
+  if (kidCaps().rev) return { max: 0, done: true };
+  const c = Object.keys(MEM).length ? dailyCandidate() : null;
+  if (!c) return { max: 0, done: Object.keys(MEM).length > 0 };
+  const o = { w: 0, pg: {} };
+  for (let i = 0; i <= c.to; i++) { o.w += wordsOf(c.si, i); o.pg[pageOf(c.si, i)] = 1; }
+  return { max: revCapOf(o) * ptsRate(), si: c.si };
+}
 async function openRank(manual) {
   if (!CL) return;
   $('rankBody').innerHTML = '<div class="rkMsg"><div class="big">⏳</div><div class="t2">بنجهّز الترتيب…</div></div>';
@@ -1831,10 +1846,18 @@ async function openRank(manual) {
     const pgTxt = pg === 1 ? 'صفحة واحدة' : pg === 2 ? 'صفحتين' : arNum(pg) + (pg <= 10 ? ' صفحات' : ' صفحة');
     icon = me === 1 ? '🥈' : '💪';
     t1 = isAdult(top.p) ? '👑 بابا في المركز الأول — مين هيقدر يسبقه؟ 😎' : '👑 ' + G(top.p, 'بطل', 'بطلة') + ' الأسبوع: ' + top.p.name + ' — ما شاء الله ' + G(top.p, 'عليه', 'عليها');
-    t2 = 'يا ' + R.p.name + '، ' + G(R.p, 'إنت', 'إنتِ') + ' ' + (me === 1 ? G(R.p, 'التاني', 'التانية') : me === 2 ? G(R.p, 'التالت', 'التالتة') : G(R.p, 'الرابع', 'الرابعة')) + '. ' + (tie ? G(R.p, 'متعادل', 'متعادلة') + ' مع ' + up.p.name + ' — <b>' + pgTxt + ' مراجعة</b> و' + G(R.p, 'تسبق', 'تسبقي') + ' 🚀' :
-      'فاضلك <b>' + fmtSar(gap) + ' ريال</b> و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name + '<br>يعني تقريباً <b>' + pgTxt + ' مراجعة</b> أو ' + G(R.p, 'تحفظ', 'تحفظي') + ' سورة جديدة 🚀') +
+    const rt = revTodayMax(), sn = rt.si != null ? QURAN[rt.si].name : '';
+    const pass = G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name;
+    const gapTx = tie ? G(R.p, 'متعادل', 'متعادلة') + ' مع ' + up.p.name : 'فاضلك <b>' + fmtSar(gap) + ' ريال</b> و' + pass;
+    let how, howSay;
+    if (rt.max === Infinity) { how = 'يعني تقريباً <b>' + pgTxt + ' مراجعة</b> أو ' + G(R.p, 'تحفظ', 'تحفظي') + ' سورة جديدة 🚀'; howSay = pgTxt + ' مراجعة و' + pass; }
+    else if (rt.max > gap || (tie && rt.max > 0)) { how = G(R.p, 'راجع', 'راجعي') + ' سورة <b>' + sn + '</b> النهارده و' + pass + ' 🚀'; howSay = G(R.p, 'راجع', 'راجعي') + ' سورة ' + sn + ' النهارده و' + pass; }
+    else if (rt.max > 0) { how = G(R.p, 'ابدأ', 'ابدئي') + ' بسورة <b>' + sn + '</b> النهارده، و' + G(R.p, 'خلّص', 'خلّصي') + ' مهمة اليوم كل يوم وهتقرّب' + G(R.p, '', 'ي') + ' 💪'; howSay = G(R.p, 'ابدأ', 'ابدئي') + ' بسورة ' + sn + ' النهارده، وكل يوم هتقرّب' + G(R.p, '', 'ي') + ' أكتر'; }
+    else if (rt.done) { how = 'مراجعة النهارده خلصت 👏 ' + G(R.p, 'كمّل', 'كمّلي') + ' بكرة وهتقرّب' + G(R.p, '', 'ي') + ' أكتر'; howSay = 'مراجعة النهارده خلصت، برافو عليك' + G(R.p, '', 'ِ') + '، ' + G(R.p, 'كمّل', 'كمّلي') + ' بكرة'; }
+    else { how = G(R.p, 'ابدأ', 'ابدئي') + ' الحفظ النهارده وهتقرّب' + G(R.p, '', 'ي') + ' 💪'; howSay = G(R.p, 'ابدأ', 'ابدئي') + ' الحفظ النهارده'; }
+    t2 = 'يا ' + R.p.name + '، ' + G(R.p, 'إنت', 'إنتِ') + ' ' + (me === 1 ? G(R.p, 'التاني', 'التانية') : me === 2 ? G(R.p, 'التالت', 'التالتة') : G(R.p, 'الرابع', 'الرابعة')) + '. ' + gapTx + '<br>' + how +
       (R.tot > R.prev + 0.01 ? '<br>👏 ' + G(R.p, 'إنت', 'إنتِ') + ' أحسن من الأسبوع اللي فات — ' + G(R.p, 'كمّل', 'كمّلي') + '!' : '');
-    say = 'يا ' + R.p.name + '، ' + top.p.name + ' ' + G(top.p, 'الأول', 'الأولى') + ' الأسبوع ده. ' + (tie ? G(R.p, 'إنت متعادل', 'إنتِ متعادلة') + ' مع ' + up.p.name + '، ' + pgTxt + ' مراجعة و' + G(R.p, 'تسبقه', 'تسبقيها') : 'فاضلك ' + pgTxt + ' مراجعة و' + G(R.p, 'تسبق', 'تسبقي') + ' ' + up.p.name) + '، يلا ' + G(R.p, 'شد حيلك', 'شدّي حيلك');
+    say = 'يا ' + R.p.name + '، ' + top.p.name + ' ' + G(top.p, 'الأول', 'الأولى') + ' الأسبوع ده. ' + howSay + '، يلا ' + G(R.p, 'شد حيلك', 'شدّي حيلك');
   }
   let h = '<div class="rkMsg"><div class="big">' + icon + '</div><div class="t1">' + t1 + '</div><div class="t2">' + t2 + '</div></div>';
   rows.forEach((r, i) => {
@@ -2000,7 +2023,7 @@ function renderParent() {
       '<button id="btnCloudOn" class="smallBtn gold wide">☁️ تفعيل المزامنة — هذا جوال بابا</button></div>';
   } else if (cloud) {
     html += '<div class="kidCard"><div class="kn" style="font-size:17px">☁️ المزامنة تعمل — هذا جوال التحكم</div>' +
-      '<div class="quizBtns"><button id="btnInvKid">📲 ربط جوال للأولاد</button><button id="btnInvPar">👨 ربط جوال تحكم آخر</button></div>' +
+      '<div class="quizBtns"><button id="btnInvKid">📲 ربط جوال للأولاد</button><button id="btnInvPar">👨 ربط جهاز تحكم آخر</button></div>' +
       '<div id="devList" style="margin-top:8px;color:var(--dim);font-size:14px">…</div></div>';
   } else if (isKidDevice()) {
     html += '<div class="kidCard"><div class="kn" style="font-size:17px">☁️ هذا جوال مربوط</div><div style="color:var(--dim);font-size:14px;line-height:1.9">الصرف والمكافآت والإعدادات من جوال بابا.</div></div>';
@@ -2062,7 +2085,7 @@ function renderParent() {
     }
     FB.updateDoc(kidRef(k), { set: cur }).catch(cloudErr);
   });
-  q('[data-hwedit]').forEach(b => b.onclick = () => hwEditor(b.dataset.hwedit, todayKey(), [], null));
+  q('[data-hwedit]').forEach(b => b.onclick = () => { const [k, d] = b.dataset.hwedit.split('|'); hwEditor(k, d || todayKey(), [], null); });
   q('[data-hwopen]').forEach(b => b.onclick = () => {
     FB.setDoc(fdoc('fam', CL.f, 'kid', b.dataset.hwopen, 'day', todayKey()), { hwOk: 1, at: FB.serverTimestamp() }, { merge: true }).catch(cloudErr);
   });
@@ -2119,16 +2142,20 @@ function renderParent() {
 async function cloudRenderDevices() {
   try {
     const s = await FB.getDocs(fcol('fam', CL.f, 'dev'));
-    const rows = s.docs.map(d => { const x = d.data(); const me = d.id === cloudUid;
-      return '<div class="rwRow"><span>' + (x.role === 'parent' ? '👨 ' : '📱 ') + (me ? 'هذا الجوال' : (x.role === 'parent' ? 'جوال تحكم' : 'جوال أولاد')) +
+    const nPar = s.docs.filter(d => d.data().role === 'parent').length;
+    if (!$('devList')) return;
+    const rows = s.docs.map(d => { const x = d.data(); const me = d.id === cloudUid, pc = /Windows NT|Macintosh|X11; Linux x86/.test(x.name || '');
+      return '<div class="rwRow"><span>' + (x.role === 'parent' ? (pc ? '💻 ' : '👨 ') : '📱 ') + (me ? 'هذا الجهاز' : (x.role === 'parent' ? (pc ? 'كمبيوتر تحكم' : 'جوال تحكم') : 'جوال أولاد')) +
         ' <span style="font-size:12px">' + (x.name || '').replace(/[<>]/g, '').slice(0, 28) + '</span></span>' + (me ? '' : '<button class="smallBtn" data-unlink="' + d.id + '">فصل</button>') + '</div>'; });
-    $('devList').innerHTML = '<div style="margin-bottom:4px">الجوالات المربوطة (' + arNum(s.size) + '):</div>' + rows.join('');
+    $('devList').innerHTML = '<div style="margin-bottom:4px">الأجهزة المربوطة (' + arNum(s.size) + '):</div>' + rows.join('') +
+      (nPar < 2 ? '<div style="color:#f0b9b9;margin-top:8px;line-height:1.8">⚠️ مفيش غير جهاز تحكم واحد. لو ضاع هتفقد التحكم في الحسابات — اربط جهاز تاني (جوال أو لاب توب) من «👨 ربط جهاز تحكم آخر».</div>' : '') +
+      (PROTECTED === false ? '<div style="margin-top:6px;line-height:1.8">🛡 المتصفح لسه ما ضمنش حفظ بيانات التطبيق على الجهاز ده — ثبّت التطبيق على الشاشة الرئيسية.</div>' : PROTECTED ? '<div style="margin-top:6px">🛡 بيانات التطبيق محمية من المسح التلقائي على الجهاز ده</div>' : '');
     $('devList').querySelectorAll('[data-unlink]').forEach(b => b.onclick = async () => {
       if (!confirm('فصل هذا الجوال عن المزامنة؟')) return;
       await FB.deleteDoc(fdoc('fam', CL.f, 'dev', b.dataset.unlink)).catch(cloudErr);
       cloudRenderDevices();
     });
-  } catch (e) { $('devList').textContent = 'تعذّر عرض الجوالات'; }
+  } catch (e) { if ($('devList')) $('devList').textContent = 'تعذّر عرض الأجهزة'; }
 }
 function parentHwRows(p, set) {
   const st = CW[p.id] && CW[p.id].st, today = st ? (st.days.find(x => x.id === todayKey()) || {}) : {};
@@ -2142,7 +2169,8 @@ function parentHwRows(p, set) {
     '<div class="cfgRow"><span>📚 المواد (افصل بفاصلة)</span><input type="text" style="width:60%" data-kset="subs" data-kid="' + p.id + '" value="' + kidSubs(set, p.id).join('، ') + '"></div>' +
     '<div class="cfgRow"><span>🔁 مراجعات في اليوم</span>' + opt('maxRev', [1, 2, 3, 0], 1, v => v ? arNum(v) + (v === 1 ? ' سورة' : ' سور') : 'بلا حد') + '</div>' +
     '<div class="cfgRow"><span>🎧 مقاطع حفظ في اليوم</span>' + opt('maxHifz', [1, 2, 3, 0], 1, v => v ? arNum(v) + (v === 1 ? ' مقطع' : ' مقاطع') : 'بلا حد') + '</div>' +
-    '<div class="quizBtns"><button data-hwedit="' + p.id + '">✏️ واجب اليوم</button>' + (need && !today.hwOk ? '<button data-hwopen="' + p.id + '">🔓 افتح بدون واجب</button>' : '') + '</div>';
+    '<div class="quizBtns"><button data-hwedit="' + p.id + '">✏️ واجب اليوم</button>' +
+    (st && hwDayNeeded(st.kd, dayBack(1)) && !(st.days.find(x => x.id === dayBack(1)) || {}).hwOk ? '<button data-hwedit="' + p.id + '|' + dayBack(1) + '">✏️ واجب امبارح</button>' : '') + (need && !today.hwOk ? '<button data-hwopen="' + p.id + '">🔓 افتح بدون واجب</button>' : '') + '</div>';
 }
 /* ---------- 🧾 تقرير المكاسب: كم سجّل التطبيق لكل سورة (حفظ/مراجعة) منذ آخر صرف — ليختبره بابا قبل الصرف ---------- */
 function kidReport(k, all) {
@@ -2169,8 +2197,18 @@ function kidReport(k, all) {
   }
   const list = Object.values(rows).map(r => Object.assign(r, { sar: r.pts * rate + r.prize })).sort((a, b) => b.sar - a.sar);
   const tested = (st.kd && st.kd.tested) || {};
-  const total = list.reduce((t, r) => t + r.sar, 0) + hwPts * rate;
-  return { since, list, hwSar: hwPts * rate, hwDays, total, tested, bal: w.sar };
+  /* باقي الحركات: يوم كامل، ٧ أيام، جزء، مكافآت، خصم — علشان المجموع يطابق الرصيد */
+  const oth = {}, full = cloudComputeWallet(st.kd || {}, st.days, st.led || [], true);
+  for (const h of full.hist) {
+    const why = String(h.why || '');
+    if ((since && h.d <= since) || why.startsWith('⭐') || why.startsWith('📚') || why.startsWith('حفظ سورة')) continue;
+    const v = h.r != null ? h.r : (+h.a || 0) + (+h.pts || 0) * rate;
+    const g = why.startsWith('🌟') ? '🌟 مكافأة اليوم الكامل' : why.startsWith('🔥') ? '🔥 مكافأة الأيام المتتالية' : why.startsWith('😔') ? '😔 خصم انقطاع' : why.startsWith('💵') ? '💵 صرف' : why;
+    const o = oth[g] || (oth[g] = { g, sar: 0, n: 0 }); o.sar += v; o.n++;
+  }
+  const others = Object.values(oth).filter(o => Math.abs(o.sar) > 0.0005);
+  const total = list.reduce((t, r) => t + r.sar, 0) + hwPts * rate + others.reduce((t, o) => t + o.sar, 0);
+  return { since, list, hwSar: hwPts * rate, hwDays, others, open: w.sar - total, total, tested, bal: w.sar };
 }
 function renderReport(k, all) {
   const p = PROFILES.find(x => x.id === k) || { name: '' }, R = kidReport(k, all);
@@ -2178,10 +2216,10 @@ function renderReport(k, all) {
   let h = '<div class="kidCard"><div class="kn">🧾 تقرير مكاسب ' + p.name + '</div>' +
     '<div style="font-size:14px;color:var(--dim);line-height:1.9">' + (R.since ? 'من بعد آخر صرف (' + fd(R.since) + ')' : 'كل الفترة') +
     (R.since || all ? ' · <a href="#" id="repToggle" style="color:var(--gold)">' + (all ? 'من آخر صرف فقط' : 'كل الفترة') + '</a>' : '') + '</div>' +
-    '<div class="kidGrid"><div>💰 المسجّل في الفترة<br><b>' + fmtSar(R.total) + ' ريال</b></div><div>👛 الرصيد الحالي<br><b>' + fmtSar(R.bal) + ' ريال</b></div></div>' +
+    '<div class="kidGrid"><div>💰 صافي الفترة<br><b>' + fmtSar(R.total) + ' ريال</b></div><div>👛 الرصيد الحالي<br><b>' + fmtSar(R.bal) + ' ريال</b></div></div>' +
     '<div style="font-size:13px;color:var(--dim);line-height:1.8;margin-top:6px">اختبر ' + p.name + ' في السور دي قبل الصرف. لو ما ' + (genderOf(p) === 'f' ? 'حفظتهاش' : 'حفظهاش') + '، «❌ إلغاء مكاسبها» يخصمها من الرصيد (بالرمز).</div>' +
     '<button class="smallBtn wide" id="repBack">↩ رجوع للوحة</button></div>';
-  if (!R.list.length && !R.hwSar) h += '<div class="kidCard"><div style="color:var(--dim)">لا مكاسب مسجّلة في هذه الفترة.</div></div>';
+  if (!R.list.length && !R.hwSar && !R.others.length) h += '<div class="kidCard"><div style="color:var(--dim)">لا مكاسب مسجّلة في هذه الفترة.</div></div>';
   for (const r of R.list) {
     const t = R.tested[r.si];
     const tTxt = t ? (t.ok ? '✅ اختبرته ' + fd(t.d) : '❌ أُلغيت ' + fd(t.d)) : '';
@@ -2194,6 +2232,12 @@ function renderReport(k, all) {
       '<div class="quizBtns"><button data-tok="' + r.si + '">✅ نجح في الاختبار</button><button data-tno="' + r.si + '|' + (Math.round(r.sar * 100) / 100) + '">❌ إلغاء مكاسبها</button></div></div>';
   }
   if (R.hwSar) h += '<div class="kidCard" style="padding:12px 14px"><div class="kn" style="font-size:18px;margin:0">📚 الواجب المدرسي</div><div style="font-size:14px;color:var(--dim)">' + (R.hwDays === 1 ? 'يوم واحد' : arNum(R.hwDays) + (R.hwDays <= 10 ? ' أيام' : ' يوماً')) + ' — ' + fmtSar(R.hwSar) + ' ريال (معتمد منك)</div></div>';
+  if (R.others.length || Math.abs(R.open) > 0.005) {
+    const line = (t, v) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:15px;line-height:2"><span>' + t + '</span><b style="white-space:nowrap;color:' + (v < 0 ? '#f0b9b9' : 'var(--gold)') + '">' + (v < 0 ? 'ناقص ' : '') + fmtSar(Math.abs(v)) + ' ريال</b></div>';
+    h += '<div class="kidCard" style="padding:12px 14px"><div class="kn" style="font-size:18px;margin:0">🧮 مكافآت وخصومات</div>' +
+      R.others.map(o => line(o.g.replace(/[<>]/g, '') + (o.n > 1 ? ' × ' + arNum(o.n) : ''), o.sar)).join('') +
+      (Math.abs(R.open) > 0.005 ? line('↪ رصيد من قبل الفترة دي', R.open) : '') + '</div>';
+  }
   $('parentBody').innerHTML = h;
   $('repBack').onclick = () => { PREPORT = null; renderParent(); };
   if ($('repToggle')) $('repToggle').onclick = e => { e.preventDefault(); PREPORT = { k, all: !all }; renderParent(); };
@@ -2351,7 +2395,7 @@ function cloudInit() {
 }
 
 /* ---------- حساب المحفظة من الأحداث (نفس النتيجة على كل جوال) ---------- */
-function cloudComputeWallet(kd, days, led) {
+function cloudComputeWallet(kd, days, led, allHist) {
   const C = RWC, today = todayKey();
   const w = walletFresh();
   const pre = (kd && kd.pre) || {};
@@ -2369,14 +2413,14 @@ function cloudComputeWallet(kd, days, led) {
   const rate = (C.ptsBlockSar || 5) / (C.ptsBlock || 1000);
   const addSar = (a, d, why) => { w.sar = r4(w.sar + a); hist.push({ d, a, why }); };
   const addPts = (n, d) => { w.pts += n; w.sar = r4(w.sar + n * rate); };      // كل نقطة تتحول فوراً (هللات)
-  const subPts = n => { w.pts = Math.max(0, w.pts - n); w.sar = r4(w.sar - Math.min(n * rate, Math.max(0, w.sar))); };
+  const subPts = n => { const v = Math.min(n * rate, Math.max(0, w.sar)); w.pts = Math.max(0, w.pts - n); w.sar = r4(w.sar - v); return -v; };   // يرجع الخصم الفعلي
   let streak = 0, lastActive = '', missRun = 0;
   const flushMiss = d => {
     if (missRun <= 0) return;
     const p = Math.min(missRun, C.penaltyMaxDays) * C.penaltyPerDay;
     if (p > 0) {
-      subPts(p);
-      hist.push({ d, a: 0, pts: -p, why: '😔 انقطاع ' + arNum(missRun) + (missRun <= 10 ? ' أيام' : ' يوماً') });
+      const r = subPts(p);
+      hist.push({ d, a: 0, pts: -p, r, why: '😔 انقطاع ' + arNum(missRun) + (missRun <= 10 ? ' أيام' : ' يوماً') });
     }
     missRun = 0;
   };
@@ -2395,6 +2439,7 @@ function cloudComputeWallet(kd, days, led) {
     dp = Math.min(dp, C.dayMax);
     if (d === today) todayPts = dp;
     const active = dp >= C.dayMin, newRule = d >= FULL_FROM;
+    const came = Object.keys((x && x.r) || {}).length > 0;     // راجع سورة كاملة (ولو قصيرة أو فيها أخطاء) = مش انقطاع
     if (active) {
       flushMiss(d);
       w.active[d] = 1;
@@ -2403,7 +2448,9 @@ function cloudComputeWallet(kd, days, led) {
       if (!newRule && C.streakDays > 0 && streak % C.streakDays === 0) { addPts(C.streakBonus, d); hist.push({ d, a: 0, pts: C.streakBonus, why: '🔥 مكافأة ' + arNum(C.streakDays) + ' أيام متتالية' }); }
     } else {
       if (dp > 0) { addPts(dp, d); hist.push({ d, a: 0, pts: dp, why: '⭐ نقاط القرآن' }); }
-      if (d < today && !onVac(d)) { missRun++; if (!newRule) streak = 0; }
+      if (came) flushMiss(d);
+      else if (d < today && !onVac(d)) missRun++;
+      if (!newRule && d < today && !onVac(d)) streak = 0;
     }
     if (x && x.hw) {
       const hp = Math.min(hwSum(x.hw), Math.round((C.hwMax != null ? C.hwMax : 1) / rate));
@@ -2435,14 +2482,14 @@ function cloudComputeWallet(kd, days, led) {
     for (const l of (ledBy[d] || []).sort((p, q) => (p.n || 0) - (q.n || 0))) {
       if (+l.a) addSar(+l.a, d, l.why || (l.a > 0 ? '🎁 مكافأة من بابا' : '💵 استلم من بابا'));
       if (+l.p) {
-        if (l.p > 0) addPts(+l.p, d); else subPts(-l.p);
-        hist.push({ d, a: 0, pts: +l.p, why: l.why || 'تعديل نقاط' });
+        let r; if (l.p > 0) addPts(+l.p, d); else r = subPts(-l.p);
+        hist.push({ d, a: 0, pts: +l.p, r, why: l.why || 'تعديل نقاط' });
       }
     }
   }
   flushMiss(today);
   for (const si in fullDates) w.full[si] = fullDates[si].slice(-8);
-  w.hist = hist.reverse().slice(0, 200);
+  w.hist = allHist ? hist.reverse() : hist.reverse().slice(0, 200);
   w.day = { d: today, seen: todaySeen, pts: todayPts, sv: todaySv };
   w.streak = { n: streak, last: lastActive };
   w.vacUntil = vacs.reduce((m, v) => v.to > m ? v.to : m, '');
@@ -2581,11 +2628,16 @@ function cloudApplyFam(fam, noReload) {
   if (!fam) return;
   if (fam.cfg) { try { localStorage.setItem(RW_CFG_KEY, JSON.stringify(fam.cfg)); } catch (e) {} RWC = rwCfg(); }
   if (fam.pinH) { try { localStorage.setItem(PIN_KEY, fam.pinH); } catch (e) {} }
-  if (Array.isArray(fam.kids) && isKidDevice()) {
+  if (Array.isArray(fam.kids) && fam.kids.length && CL) {        // كل الأجهزة (وجوالات التحكم) تأخذ قائمة الحسابات من العائلة
     const main = PROFILES.find(p => p.id === 'main') || DEFAULT_PROFILES[0];
     const list = [main].concat(fam.kids.map(k => Object.assign({ id: k.id, name: k.name, g: k.g }, k.a ? { a: 1 } : {})));
     const changed = JSON.stringify(list) !== JSON.stringify(PROFILES);
     if (changed) { PROFILES = list; saveProfiles(); renderProfiles(); }
+    if (isParentDevice()) {
+      if (changed && !noReload) { for (const p of PROFILES) if (p.id !== 'main') cloudWatchKidParent(p); parentRefreshSoon(); }
+      if (!PROFILES.some(p => p.id === profileId)) { try { localStorage.setItem(ACTIVE_KEY, 'main'); } catch (e) {} if (!running && !noReload) location.reload(); }
+      return;
+    }
     if (!fam.kids.some(k => k.id === profileId && !k.a) && fam.kids.some(k => !k.a)) {
       try { localStorage.setItem(ACTIVE_KEY, fam.kids.find(k => !k.a).id); } catch (e) {}
       if (!running && !noReload) location.reload();
@@ -2593,12 +2645,18 @@ function cloudApplyFam(fam, noReload) {
   }
 }
 
+/* 🛡 اطلب من المتصفح ما يمسحش بيانات التطبيق (هوية جهاز التحكم وتقدمك) لو المساحة قلّت */
+let PROTECTED = null;
+async function protectData() {
+  try { if (!navigator.storage || !navigator.storage.persist) return; PROTECTED = (await navigator.storage.persisted()) || (await navigator.storage.persist()); if ($('devList')) parentRefreshSoon(); } catch (e) {}
+}
 async function cloudStart() {
   if (!CL) return;
   try { const t = +localStorage.getItem('tasmee_toff'); if (t) TOFF = t; } catch (e) {}
   syncClock();
   try { await cloudInit(); } catch (e) { console.warn('cloud init failed', e); setCloudBadge('⚠️ تعذّر الاتصال — يعمل محلياً'); return; }
   setCloudBadge();
+  protectData();
   cloudUnsubs.push(FB.onSnapshot(famRef(), s => { if (s.exists()) cloudApplyFam(s.data()); }, cloudErr));
   if (isParentDevice()) cloudWatchParent();
   else if (isKid()) cloudWatchKid(profileId, cloudApplyCurrent);
@@ -2626,7 +2684,10 @@ function parentRefreshSoon() {   // تحديث لوحة بابا بهدوء (ل�
 function cloudWatchParent() {
   for (const p of PROFILES.filter(p => p.id !== 'main')) cloudWatchKidParent(p);
 }
+const WATCHED = new Set();
 function cloudWatchKidParent(p) {
+  if (WATCHED.has(p.id)) return;
+  WATCHED.add(p.id);
   {
     cloudWatchKid(p.id, st => {
       if (p.id === profileId && isKid()) cloudApplyCurrent(st);
@@ -2637,8 +2698,8 @@ function cloudWatchKidParent(p) {
     });
     cloudUnsubs.push(FB.onSnapshot(fcol('fam', CL.f, 'kid', p.id, 'req'), s => {
       const all = s.docs.map(d => Object.assign({ id: d.id, k: p.id }, d.data()));
-      for (const r of all) if (r.kind === 'hw' && r.d && r.d < todayKey() && (r.st === 'wait' || r.imgs)) FB.deleteDoc(fdoc('fam', CL.f, 'kid', p.id, 'req', r.id)).catch(() => {});   // طلبات قديمة بصورها
-      PREQ[p.id] = all.filter(r => r.st === 'wait' && (r.kind === 'hw' ? r.d === todayKey() : Date.now() - (r.t || 0) < 15 * 60000));
+      for (const r of all) if (r.kind === 'hw' && r.d && r.d < dayBack(HW_LATE_DAYS) && (r.st === 'wait' || r.imgs)) FB.deleteDoc(fdoc('fam', CL.f, 'kid', p.id, 'req', r.id)).catch(() => {});   // طلبات قديمة بصورها
+      PREQ[p.id] = all.filter(r => r.st === 'wait' && (r.kind === 'hw' ? r.d >= dayBack(HW_LATE_DAYS) : Date.now() - (r.t || 0) < 15 * 60000));
       showParentRequests();
     }, cloudErr));
     cloudUnsubs.push(FB.onSnapshot(fcol('fam', CL.f, 'kid', p.id, 'mig'), s => {
@@ -2687,15 +2748,15 @@ function hwEditor(k, d, kidDone, req) {
     const pts = Math.min(cap, each * dn.length);
     const open = !subs.some(x => S[x] === 'todo');
     const many = subs.length > 5;
-    box.innerHTML = '<div class="big"' + (many ? ' style="font-size:28px"' : '') + '>📚</div><div class="t1">' + (p ? p.name : '') + ' — واجب ' + (d === todayKey() ? 'النهارده' : d) + '</div>' +
+    box.innerHTML = '<div class="big"' + (many ? ' style="font-size:28px"' : '') + '>📚</div><div class="t1">' + (p ? p.name : '') + ' — واجب ' + dayLabel(d) + '</div>' +
       (req && req.txt ? '<div class="t2">' + req.txt + '</div>' : '') +
       (req && Array.isArray(req.imgs) && req.imgs.length ? '<div class="apvImgs">' + req.imgs.map((u, i) => '<img src="' + u + '" data-zoom="' + i + '" alt="">').join('') + '</div><div style="font-size:12px;color:var(--dim);margin-top:-6px;margin-bottom:6px">اضغط على الصورة لتكبيرها</div>' :
         (req && req.subs && req.subs.length ? '<div style="font-size:13px;color:#f0b9b9;margin-bottom:6px">📷 بدون صورة</div>' : '')) +
       '<div style="font-size:13px;color:var(--dim);margin-bottom:6px">اضغط على المادة لتغيير حالتها</div>' +
       '<div style="display:grid;gap:6px;text-align:right' + (many ? ';grid-template-columns:1fr 1fr' : '') + '">' + subs.map(x => '<button class="smallBtn" data-hst="' + x.replace(/"/g, '') + '" style="display:flex;justify-content:space-between;gap:4px;margin:0;font-size:' + (many ? '14px;padding:9px 8px' : '16px') +
         (S[x] === 'done' ? ';border-color:#5fd39b' : S[x] === 'todo' ? ';border-color:#f0b9b9' : ';opacity:.7') + '"><span>' + x + '</span><span>' + lab[S[x]] + '</span></button>').join('') + '</div>' +
-      '<div style="margin:10px 0;font-size:15px;line-height:1.8">' + (due.length ? 'خلّص ' + arNum(dn.length) + ' من ' + arNum(due.length) + ' مواد — <b><bdi dir="ltr">+' + fmtSar(pts * ptsRate()) + '</bdi> ريال</b>' + (each * dn.length > cap ? ' (الحد الأقصى)' : '') : 'مفيش واجب النهارده') +
-        '<br>' + (open ? '🌟 الواجب يتحسب في «مهمة اليوم»' : '⏳ فيه مواد لسه — مش هيتحسب في «مهمة اليوم» لحد ما يخلّصها') + '</div>' +
+      '<div style="margin:10px 0;font-size:15px;line-height:1.8">' + (due.length ? 'خلّص ' + arNum(dn.length) + ' من ' + arNum(due.length) + ' مواد — <b><bdi dir="ltr">+' + fmtSar(pts * ptsRate()) + '</bdi> ريال</b>' + (each * dn.length > cap ? ' (الحد الأقصى)' : '') : 'مفيش واجب ' + dayLabel(d)) +
+        '<br>' + (open ? '🌟 الواجب يتحسب في مهمة ' + dayLabel(d) : '⏳ فيه مواد لسه — مش هيتحسب في «مهمة اليوم» لحد ما يخلّصها') + '</div>' +
       '<div class="quizBtns"><button id="apvOk" class="smallBtn gold">💾 اعتماد</button><button id="apvNo" class="smallBtn">إلغاء</button></div>';
     box.querySelectorAll('[data-hst]').forEach(bt => bt.onclick = () => { const x = bt.dataset.hst; S[x] = S[x] === 'done' ? 'todo' : S[x] === 'todo' ? 'none' : 'done'; draw(); });
     box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => { const v = $('imgView'); v.querySelector('img').src = req.imgs[+im.dataset.zoom]; v.style.display = 'flex'; });
@@ -2772,7 +2833,7 @@ async function cloudInvite(role) {
     await cloudInit();
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await FB.setDoc(fdoc('inv', code), { f: CL.f, role, exp: Date.now() + 30 * 60000, by: cloudUid });
-    alert('كود الربط: ' + code + '\n\nعلى الجوال الآخر: افتح التطبيق ← 👤 ← «📲 ربط بجوال بابا» واكتب الكود.\nالكود صالح ٣٠ دقيقة' + (role === 'parent' ? ' — وسيكون جوال تحكم (مثل جوالك)' : ''));
+    alert('كود الربط: ' + code + '\n\nعلى الجهاز الآخر: افتح التطبيق ← 👤 ← «📲 ربط بجوال بابا» واكتب الكود.\nالكود صالح ٣٠ دقيقة' + (role === 'parent' ? ' — وسيكون جهاز تحكم (مثل جوالك)' : ''));
   } catch (e) { alert('تعذّر إنشاء الكود: ' + (e.code || e.message)); }
 }
 async function cloudJoin() {
@@ -2787,6 +2848,8 @@ async function cloudJoin() {
     CL = { f, role }; cloudSave();
     const fam = await FB.getDoc(famRef());
     if (fam.exists()) cloudApplyFam(fam.data(), true);
+    /* جهاز تحكم إضافي (لاب توب/جوال): لا يُرحّل بيانات الأولاد القديمة المخزنة عليه */
+    if (role === 'parent') for (const p of PROFILES) if (p.id !== 'main') try { localStorage.setItem('tasmee_cloudmig@' + p.id, f); } catch (e) {}
     await cloudMigratePending(true);
     if (role === 'kid') {
       const kids = (fam.exists() && fam.data().kids) || [];
